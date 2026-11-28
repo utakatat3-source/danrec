@@ -289,7 +289,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </div>
 
   <div class="card" id="insight-card">
-    <div class="hd"><h2>小结</h2><button class="btn ghost sm" id="ins-more">换一批</button></div>
+    <div class="hd"><h2>小结</h2><button class="btn ghost sm" id="ins-more">再看几条</button></div>
     <div id="insights"></div>
   </div>
 
@@ -771,6 +771,24 @@ function cardActive(c,d){
   if(c.end && d>c.end) return false;
   return true;
 }
+/* 这张卡能不能用在这个舞房：没填舞房的卡全舞房通用；填了舞房的按舞房分组认
+   （同一连锁的不同分店互通，比如 Dance Star 大融城的卡能在虹桥用） */
+function cardUsableAt(c, studio){
+  if(!c) return false;
+  if(!c.studio||!c.studio.trim()) return true;
+  if(!studio) return true;
+  return studioGroupKey(c.studio)===studioGroupKey(studio);
+}
+function pickedCard(){
+  if(!pick.bill||pick.bill==="self") return null;
+  return cardById(pick.bill)||null;
+}
+/* 选了舞房之后：如果已选的卡在这个舞房不能用，就清空选卡，让系统重推一张 */
+function onStudioPicked(){
+  var pc=pickedCard();
+  if(pc&&pick.studio&&!cardUsableAt(pc,pick.studio)){ pick.bill=""; billTouched=false; }
+  suggestBill();
+}
 /* 按当前表单内容推荐应该用哪张卡 */
 function suggestBill(){
   if(billTouched) return;
@@ -779,8 +797,8 @@ function suggestBill(){
   var hit=null;
   for(var i=0;i<cs.length;i++){
     var c=cs[i];
-    if(c.studio && pick.studio && c.studio!==pick.studio) continue;
-    if(c.studio && !pick.studio) continue;
+    if(pick.studio){ if(!cardUsableAt(c,pick.studio)) continue; }
+    else if(c.studio&&c.studio.trim()) continue;
     if(!cardActive(c,d)) continue;
     hit=c; break;
   }
@@ -795,12 +813,20 @@ function billChips(){
   var hid=all.filter(function(c){ return isHidden("card",c.id); });
   function chipFor(c){
     var b=el("button","chip"+(pick.bill===c.id?" on":""),c.name); b.type="button";
-    b.onclick=function(){ billTouched=true; pick.bill=(pick.bill===c.id?"":c.id); billChips(); };
+    b.onclick=function(){
+      billTouched=true; pick.bill=(pick.bill===c.id?"":c.id);
+      /* 选了卡之后：如果已选的舞房用不了这张卡，就清空舞房 */
+      var pc=pickedCard();
+      if(pc&&pick.studio&&!cardUsableAt(pc,pick.studio)) pick.studio="";
+      billChips(); chips("studio");
+    };
     return b;
   }
-  /* 按舞房分组下拉：已选舞房那组、通用组、有已选卡的组默认展开，没选舞房时全展开 */
+  /* 选了舞房时，只显示这个舞房能用的卡，其他的卡收到折叠组里 */
+  var usable=vis.filter(function(c){ return cardUsableAt(c, pick.studio); });
+  var other=vis.filter(function(c){ return !cardUsableAt(c, pick.studio); });
   var wantKey=studioGroupKey(pick.studio);
-  groupCards(vis).forEach(function(g){
+  groupCards(usable).forEach(function(g){
     var det=el("details","grp");
     var hasPick=g.cards.some(function(c){ return c.id===pick.bill; });
     if(!pick.studio||g.key===wantKey||g.key==="通用"||hasPick) det.open=true;
@@ -812,6 +838,17 @@ function billChips(){
     det.appendChild(body);
     box.appendChild(det);
   });
+  if(other.length){
+    var detO=el("details","grp");
+    if(other.some(function(c){ return c.id===pick.bill; })) detO.open=true;
+    var smO=el("summary");
+    smO.appendChild(document.createTextNode("其他舞房的卡 · "+other.length+" 张"));
+    detO.appendChild(smO);
+    var bodyO=el("div","grp-body");
+    other.forEach(function(c){ bodyO.appendChild(chipFor(c)); });
+    detO.appendChild(bodyO);
+    box.appendChild(detO);
+  }
   if(hid.length){
     var det2=el("details","grp");
     var sm2=el("summary");
@@ -833,15 +870,18 @@ function chips(f){
   box.innerHTML="";
   var list=items(f), cnt=counts(f);
   var main=[], rest=[];
+  var pc=f==="studio"? pickedCard():null;
   list.forEach(function(v){
     if(v===pick[f]) main.push(v);
+    /* 选了卡时，舞房只显示这张卡能用的，其他的收到“展开”里 */
+    else if(pc&&!cardUsableAt(pc,v)) rest.push(v);
     else if(isHidden(f,v)||(cnt[v]||0)<=2) rest.push(v);
     else main.push(v);
   });
   var show=expand[f]? main.concat(rest):main;
   show.forEach(function(v){
     var b=el("button","chip"+(pick[f]===v?" on":""),v); b.type="button";
-    b.onclick=function(){ pick[f]=(pick[f]===v?"":v); chips(f); if(f==="studio") suggestBill(); };
+    b.onclick=function(){ pick[f]=(pick[f]===v?"":v); chips(f); if(f==="studio") onStudioPicked(); };
     box.appendChild(b);
   });
   if(!expand[f]&&rest.length){
@@ -855,7 +895,7 @@ function chips(f){
     if(!ORDER[f]) ORDER[f]=items(f);
     if(ORDER[f].indexOf(v)<0) ORDER[f].unshift(v);
     saveOrder(); pick[f]=v; expand[f]=1; chips(f);
-    if(f==="studio") suggestBill();
+    if(f==="studio") onStudioPicked();
   };
   box.appendChild(a);
 }
@@ -1288,7 +1328,7 @@ function renderStats(){
     {l:"未评",v:lc[0]},{l:"★1",v:lc[1]},{l:"★2",v:lc[2]},{l:"★3",v:lc[3]},{l:"★4",v:lc[4]}
   ],110);
 
-  renderInsights(rs);
+  insShown=5; renderInsights(rs);
 }
 var insSeed=0;
 function pickOne(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
@@ -1307,77 +1347,68 @@ function periodOf(){
   return {lo:lo,hi:hi,days:days,plo:addDays(lo,-days),phi:addDays(lo,-1)};
 }
 function buildInsights(rs){
+  /* 小结：按重要程度固定排序，不随机、不套话，只说数据里有的事实。
+     排前面的是要处理的（卡快用完 / 快到期），后面是对比和结构。 */
   var out=[];
+  function add(rank, text){ out.push({rank:rank, text:text}); }
   if(!rs.length){
-    return [pickOne(["这段时间没有记录，换个范围看看？","这个区间是空的，试试放宽时间。"])];
+    return ["这段时间没有记录，换个范围看看。"];
   }
   var p=periodOf();
   var avgOf=function(a){ var x=a.filter(function(r){return r.level>0;});
     return x.length? x.reduce(function(s,r){return s+r.level;},0)/x.length:0; };
 
-  /* 与上一个等长周期对比 */
+  /* 1. 卡的提醒：快用完 / 快到期 / 已回本 */
+  liveCards().forEach(function(c){
+    if(c.kind==="count"&&c.total){
+      var lf=cardLeft[c.id];
+      if(lf!=null&&lf>0&&lf<=3) add(1, c.name+"只剩 "+lf+" 次了。");
+    }
+  });
+  liveCards().forEach(function(c){
+    if(!c.end||c.price<=0||c.unit<=0) return;
+    if(cardStatus(c).t!=="使用中") return;
+    var u=cardUsage(c), need=Math.ceil(c.price/c.unit);
+    var daysLeft=Math.round((Date.parse(c.end+"T00:00:00Z")-Date.now())/864e5);
+    if(u.n>=need) add(1, c.name+"已经回本，每节摊到 ¥"+u.per.toFixed(0)+"。");
+    else if(daysLeft>0&&daysLeft<60) add(1, c.name+"还有 "+daysLeft+" 天到期，离回本差 "+(need-u.n)+" 节。");
+  });
+
+  /* 2. 里程碑 */
+  var total=records.filter(isAttended).length;
+  var mile=[100,200,300,400,500,600,700,800,900,1000];
+  for(var j=0;j<mile.length;j++){
+    if(total>=mile[j]&&total<mile[j]+8){ add(2, "总课数刚过 "+mile[j]+" 节。"); break; }
+  }
+
+  /* 3. 与上一个等长周期对比：课量、平均难度 */
   if(p){
     var prev=records.filter(function(r){ return isAttended(r)&&r.date>=p.plo&&r.date<=p.phi; });
     if(prev.length>=3&&rs.length>=3){
       var diff=rs.length-prev.length;
       var pct=Math.round(Math.abs(diff)/prev.length*100);
-      if(diff>0&&pct>=15) out.push(pickOne([
-        "比上一个同样长的周期多上了 "+diff+" 节（+"+pct+"%），节奏明显起来了。",
-        "课量比上个周期涨了 "+pct+"%，这段时间挺投入的。",
-        "跟前一个周期比多出 "+diff+" 节，状态在往上走。"]));
-      else if(diff<0&&pct>=15) out.push(pickOne([
-        "比上一个周期少了 "+Math.abs(diff)+" 节，最近节奏慢了一些。",
-        "课量比前一个周期降了 "+pct+"%，可能是忙别的去了。",
-        "这段时间上得比上个周期少 "+Math.abs(diff)+" 节，缓一缓也正常。"]));
-      else out.push(pickOne([
-        "跟上一个周期基本持平，节奏很稳。",
-        "课量和前一个周期差不多，保持得不错。"]));
+      if(diff!==0&&pct>=15) add(3, "比上一个同样长的周期"+(diff>0?"多":"少")+"了 "+Math.abs(diff)+" 节（"+(diff>0?"+":"-")+pct+"%）。");
       var a1=avgOf(rs), a0=avgOf(prev);
-      if(a1&&a0){
-        if(a1-a0>=0.25) out.push(pickOne([
-          "平均难度从 "+a0.toFixed(2)+" 升到 "+a1.toFixed(2)+"，开始挑更难的课了。",
-          "选课难度比上个周期高了，均值 "+a0.toFixed(2)+" → "+a1.toFixed(2)+"。"]));
-        else if(a0-a1>=0.25) out.push(pickOne([
-          "平均难度从 "+a0.toFixed(2)+" 降到 "+a1.toFixed(2)+"，这阵子偏轻松向。",
-          "难度均值回落到 "+a1.toFixed(2)+"，适合打基础。"]));
-      }
+      if(a1&&a0&&Math.abs(a1-a0)>=0.25) add(3, "平均难度 "+a0.toFixed(2)+" → "+a1.toFixed(2)+"。");
     }
   }
 
-  /* 频率 */
+  /* 4. 频率、连续周、单周峰值 */
   var t0=Date.parse(rs[0].date+"T00:00:00Z"), t1=Date.parse(rs[rs.length-1].date+"T00:00:00Z");
   var wks=Math.max(1,(t1-t0)/6048e5);
   var perW=rs.length/wks;
-  if(wks>=2){
-    if(perW>=6) out.push(pickOne([
-      "平均每周 "+perW.toFixed(1)+" 节，这个频率相当高了。",
-      "一周能上 "+perW.toFixed(1)+" 节，练得很密。"]));
-    else if(perW>=3) out.push(pickOne([
-      "平均每周 "+perW.toFixed(1)+" 节，是很能坚持的节奏。",
-      "稳定在一周 "+perW.toFixed(1)+" 节左右。"]));
-    else out.push(pickOne([
-      "平均每周 "+perW.toFixed(1)+" 节，按自己的节奏来就好。",
-      "一周 "+perW.toFixed(1)+" 节，细水长流也是一种练法。"]));
-  }
-
-  /* 连续周 */
+  if(wks>=2) add(4, "平均每周 "+perW.toFixed(1)+" 节。");
   var ws={}; rs.forEach(function(r){ ws[parseInt((r.week||weekOf(r.date)).replace(/\D/g,""),10)||0]=1; });
   var nums=Object.keys(ws).map(Number).sort(function(a,b){return a-b;});
   var best=1,cur=1;
   for(var i=1;i<nums.length;i++){ if(nums[i]===nums[i-1]+1){cur++; if(cur>best)best=cur;} else cur=1; }
-  if(best>=4) out.push(pickOne([
-    "最长连着 "+best+" 周都有课，没断过。",
-    "有过 "+best+" 周不间断的记录，挺难得。"]));
-
-  /* 单周峰值 */
+  if(best>=4) add(4, "最长连续 "+best+" 周都有课。");
   var wc={}; rs.forEach(function(r){ var w=r.week||weekOf(r.date); wc[w]=(wc[w]||0)+1; });
   var topW="",topN=0;
   Object.keys(wc).forEach(function(w){ if(wc[w]>topN){topN=wc[w];topW=w;} });
-  if(topN>=8) out.push(pickOne([
-    topW+"是这段时间最猛的一周，上了 "+topN+" 节。",
-    "峰值出现在"+topW+"，一周 "+topN+" 节。"]));
+  if(topN>=8) add(4, topW+"是这段时间最多的一周，上了 "+topN+" 节。");
 
-  /* 新老师 / 新舞种 */
+  /* 5. 新老师 / 新舞种 */
   if(p){
     var before={}, beforeS={};
     records.forEach(function(r){ if(r.missed||r.date>=p.lo) return; if(r.teacher)before[r.teacher]=1; if(r.style)beforeS[r.style]=1; });
@@ -1386,93 +1417,49 @@ function buildInsights(rs){
       if(r.teacher&&!before[r.teacher]&&newT.indexOf(r.teacher)<0) newT.push(r.teacher);
       if(r.style&&!beforeS[r.style]&&newS.indexOf(r.style)<0) newS.push(r.style);
     });
-    if(newT.length) out.push(pickOne([
-      "这段时间试了 "+newT.length+" 位没上过的老师："+newT.slice(0,3).join("、")+(newT.length>3?" 等":"")+"。",
-      "新开了 "+newT.length+" 个老师的课，"+newT.slice(0,2).join("、")+" 都是第一次。"]));
-    if(newS.length) out.push(pickOne([
-      "舞种上有新尝试："+newS.slice(0,3).join("、")+"。",
-      "第一次跳了"+newS[0]+"，愿意换风格是好事。"]));
+    if(newT.length) add(5, "这段时间试了 "+newT.length+" 位新老师："+newT.slice(0,3).join("、")+(newT.length>3?" 等":"")+"。");
+    if(newS.length) add(5, "新尝试的舞种："+newS.slice(0,3).join("、")+"。");
   }
 
-  /* 主力老师 */
+  /* 6. 主力老师 */
   var tc={}; rs.forEach(function(r){ if(r.teacher) tc[r.teacher]=(tc[r.teacher]||0)+1; });
   var tn=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a];});
   if(tn.length&&tc[tn[0]]>=5){
     var share=Math.round(tc[tn[0]]/rs.length*100);
-    if(share>=50) out.push(pickOne([
-      tn[0]+"一个人占了 "+share+"%，几乎是固定班底了。",
-      "有一半以上的课在"+tn[0]+"那儿（"+share+"%），要不要换换口味？"]));
-    else out.push(pickOne([
-      "上得最多的是"+tn[0]+"，"+tc[tn[0]]+" 节。",
-      tn[0]+"的课占了 "+share+"%，是这阵子的主力。"]));
+    add(6, "上得最多的是"+tn[0]+"，"+tc[tn[0]]+" 节，占 "+share+"%。");
   }
-  if(tn.length>=8) out.push(pickOne([
-    "这段时间上了 "+tn.length+" 位老师的课，涉猎挺广。",
-    "换了 "+tn.length+" 个老师，不挑食。"]));
 
-  /* 基本功比例 */
+  /* 7. 基本功、难度、没打分 */
   var base=rs.filter(function(r){ return (r.style||"").indexOf("基本功")>=0||(r.style||"").indexOf("基础")>=0; }).length;
   if(rs.length>=15){
     var bp=Math.round(base/rs.length*100);
-    if(base===0) out.push(pickOne([
-      "这段时间全是成品舞，一节基本功都没有。",
-      "没排基本功的课，想突破瓶颈的话可以加一点。"]));
-    else if(bp<10) out.push("基本功只占 "+bp+"%，比例偏低。");
-    else if(bp>=20) out.push(pickOne([
-      "基本功占到 "+bp+"%，底子在往扎实里打。",
-      "有 "+base+" 节基本功，打基础的意识挺强。"]));
+    if(base===0) add(7, "这段时间没有基本功课。");
+    else if(bp<10) add(7, "基本功只占 "+bp+"%。");
   }
-
-  /* 难度构成 */
   var hard=rs.filter(function(r){return r.level>=3;}).length;
-  if(hard>=5) out.push(pickOne([
-    "其中 "+hard+" 节是 3 星以上的硬课。",
-    "啃下了 "+hard+" 节高难度的。"]));
+  if(hard>=5) add(7, "其中 "+hard+" 节是 3 星以上的课。");
   var unrated=rs.filter(function(r){return !r.level;}).length;
-  if(unrated>=Math.max(5,rs.length*0.3)) out.push("有 "+unrated+" 节没打难度，补一下统计会更准。");
+  if(unrated>=Math.max(5,rs.length*0.3)) add(7, "有 "+unrated+" 节没打难度，补一下统计会更准。");
 
-  /* 里程碑 */
-  var total=records.filter(isAttended).length;
-  var mile=[100,200,300,400,500,600,700,800,900,1000];
-  for(var j=0;j<mile.length;j++){
-    if(total>=mile[j]&&total<mile[j]+8){
-      out.push(pickOne(["刚跨过第 "+mile[j]+" 节课，值得记一笔。","总课数破 "+mile[j]+" 了。"]));
-      break;
-    }
-  }
-
-  /* 卡的提醒 */
-  liveCards().forEach(function(c){
-    if(c.kind!=="count"||!c.total) return;
-    var lf=cardLeft[c.id];
-    if(lf!=null&&lf>0&&lf<=3) out.push(c.name+"只剩 "+lf+" 次了，该考虑续卡。");
-  });
-  liveCards().forEach(function(c){
-    if(!c.end||c.price<=0||c.unit<=0) return;
-    if(cardStatus(c).t!=="使用中") return;
-    var u=cardUsage(c), need=Math.ceil(c.price/c.unit);
-    var daysLeft=Math.round((Date.parse(c.end+"T00:00:00Z")-Date.now())/864e5);
-    if(u.n>=need) out.push(c.name+"已经回本，每节摊到 ¥"+u.per.toFixed(0)+"。");
-    else if(daysLeft>0&&daysLeft<60) out.push(c.name+"还有 "+daysLeft+" 天到期，离回本差 "+(need-u.n)+" 节。");
-  });
-
-  return out;
+  out.sort(function(a,b){ return a.rank-b.rank; });
+  return out.map(function(o){ return o.text; });
 }
+var insShown=5;
 function renderInsights(rs){
   var box=$("#insights"); if(!box) return;
   var all=buildInsights(rs);
   box.innerHTML="";
   if(!all.length){ box.appendChild(el("div","empty","数据还不够，多记几节课就有了")); return; }
-  /* 打乱后取 4 条 */
-  var arr=all.slice();
-  for(var i=arr.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=arr[i];arr[i]=arr[j];arr[j]=t; }
-  arr.slice(0,4).forEach(function(s){
+  all.slice(0,insShown).forEach(function(s){
     var d=el("div","ins");
     d.appendChild(el("span","dotm","·"));
     d.appendChild(el("span",null,s));
     box.appendChild(d);
   });
+  var more=$("#ins-more");
+  if(more) more.style.display=all.length>insShown? "":"none";
 }
+
 function uniqIn(rs,f){ var m={}; rs.forEach(function(r){ if(r[f]) m[r[f]]=1; }); return Object.keys(m).length; }
 $("#s-quick").onchange=function(){
   range=parseInt(this.value,10)||0; sFrom=""; sTo="";
@@ -2041,7 +2028,7 @@ function renderAll(){
 $("#sb-save").onclick=saveCfg;
 $("#sb-sync").onclick=syncNow;
 $("#sb-clear").onclick=clearCfg;
-$("#ins-more").onclick=function(){ renderInsights(records.filter(function(r){ return inR(r)&&isAttended(r); })); };
+$("#ins-more").onclick=function(){ insShown+=5; renderInsights(records.filter(function(r){ return inR(r)&&isAttended(r); })); };
 $("#card-add").onclick=function(){ openCardDlg(null); };
 $("#cd-save").onclick=saveCardDlg;
 $("#cd-cancel").onclick=function(){ $("#cdlg").close(); };
