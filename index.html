@@ -297,7 +297,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div class="hd"><h2>花费总览</h2></div>
     <div class="kpis" id="cost-kpis" style="grid-template-columns:repeat(3,1fr)"></div>
     <div class="kpis" id="money-kpis" style="grid-template-columns:repeat(4,1fr)"></div>
-    <div class="note" style="margin-top:-4px">金额按单次参考价估算；没填参考价的次卡按卡费 / 总次数，期限卡 / 月限卡按卡费 / 已扣总次数摊薄。扣天数的记录不按节算钱。</div>
+    <div class="note" style="margin-top:-4px">金额按单次参考价估算；期限卡 / 月限卡按时间摊薄（剩余天数 ÷ 总天数），没填参考价的次卡按卡费 / 总次数；扣天数的记录不按节算钱。</div>
     <div id="pass-body"></div>
   </div>
 </section>
@@ -449,19 +449,49 @@ function nextSeq(d){
 /* 爽约：扣卡里的次数，但不算上过的课。r.missed 为 1 时是爽约记录。 */
 function isAttended(r){ return !r.missed; }
 /* ---- 按舞房分组卡片 ---- */
-/* 连锁店合组规则：舞房名在第一个分隔符（· - — ( （）之前的部分是品牌，
-   同一品牌的不同分店合为一组；没有分隔符的按全名分组；留空的卡归入“通用”。 */
+/* 分组规则：英文名一般都是舞房。先按下面这张连锁表认品牌（名字去掉空格和
+   分隔符后，以品牌开头的就是这家连锁的分店，比如 Dance Star 大融城 / 虹桥 /
+   北新泾都是 Dance Star，RB Dance、GH5 各自成组）；不在表里的，取名字开头的
+   英文部分当舞房名（比如 New Star 大融城 和 New Star 虹桥合为 New Star），
+   没有英文开头再按第一个分隔符（· - — ( （）之前的部分合组，没有分隔符的
+   按全名；留空的卡归入“通用”。 */
+var CHAINS=[["dancestar","Dance Star"],["rbdance","RB Dance"],["gh5","GH5"]];
+function brandKey(s){
+  var norm=(s||"").toLowerCase().replace(/[\s·\-—()（）]/g,"");
+  for(var i=0;i<CHAINS.length;i++){
+    if(norm.indexOf(CHAINS[i][0])===0) return CHAINS[i][1];
+  }
+  return null;
+}
+function englishHead(s){
+  var m=(s||"").match(/^(?:[A-Za-z][A-Za-z0-9]*\s*)+/);
+  return m? m[0].trim() : "";
+}
 function studioGroupKey(st){
   st=(st||"").trim();
   if(!st) return "通用";
-  var i=st.search(/[·\-—(（]/);
-  return i>0? st.slice(0,i) : st;
+  var b=brandKey(st);
+  if(b) return b;
+  var en=englishHead(st);
+  if(en) return en;
+  var j=st.search(/[·\-—(（]/);
+  return j>0? st.slice(0,j) : st;
 }
 function studioGroupLabel(key){ return key==="通用"?"通用（不限舞房）":key; }
+/* 卡的分组：优先用卡上填的舞房；没填舞房的卡按卡名认舞房
+  （比如卡名“GH5次卡”就是 GH5 的卡）；都认不出的才归入“通用”。 */
+function cardGroupKey(c){
+  if(c.studio&&c.studio.trim()) return studioGroupKey(c.studio);
+  var b=brandKey(c.name);
+  if(b) return b;
+  var en=englishHead(c.name);
+  if(en) return en;
+  return "通用";
+}
 function groupCards(list){
   var groups=[], byKey={};
   list.forEach(function(c){
-    var k=studioGroupKey(c.studio);
+    var k=cardGroupKey(c);
     if(!byKey[k]){ byKey[k]={key:k,cards:[]}; groups.push(byKey[k]); }
     byKey[k].cards.push(c);
   });
@@ -1723,16 +1753,34 @@ function cardUsage(c){
     per:att.length? c.price/att.length:0
   };
 }
-/* 每张卡的钱：已付卡费；已上课 / 未上课（爽约）消费按单次参考价估算，
-   没填参考价的次卡按卡费 / 总次数，期限卡 / 月限卡按卡费 / 已扣总次数摊薄；
+/* 每张卡的钱：已付卡费；已上课 / 未上课（爽约）消费与剩余未消费的算法：
+   期限卡 / 月限卡按时间摊薄：剩余 = 卡费 × 剩余天数 / 总天数，
+   已消耗的钱按已上课 / 爽约的节数比例分摊，没上过课时消耗的钱全算未上课；
+   次卡按单次参考价算，没填参考价的按卡费 / 总次数；
    剩余未消费 = 已付 - 已上课 - 未上课，不小于 0。扣天数的记录不按节算钱。 */
 function cardMoney(c){
-  var u=cardUsage(c), v=0;
+  var u=cardUsage(c);
+  if((c.kind==="pass"||c.kind==="month")&&c.start){
+    var effEnd=cardEnd[c.id]||c.end;
+    if(effEnd){
+      var total=Math.round((Date.parse(effEnd+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)+1;
+      if(total>0){
+        var td=today(), elapsed=0;
+        if(td>c.start) elapsed=Math.min(total,Math.round((Date.parse(td+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5));
+        var left=(c.price||0)*(total-elapsed)/total;
+        var consumed=(c.price||0)-left, att=0, mis=0;
+        if(u.aq+u.mq>0){ att=consumed*u.aq/(u.aq+u.mq); mis=consumed-att; }
+        else mis=consumed;
+        return {paid:c.price||0, att:att, mis:mis, left:Math.max(0,left), unit:0};
+      }
+    }
+  }
+  var v=0;
   if(c.unit>0) v=c.unit;
   else if(c.kind==="count"&&c.total>0) v=c.price/c.total;
   else if(u.q>0) v=c.price/u.q;
-  var att=u.aq*v, mis=u.mq*v;
-  return {paid:c.price||0, att:att, mis:mis, left:Math.max(0,(c.price||0)-att-mis), unit:v};
+  var att2=u.aq*v, mis2=u.mq*v;
+  return {paid:c.price||0, att:att2, mis:mis2, left:Math.max(0,(c.price||0)-att2-mis2), unit:v};
 }
 function sumMoney(list){
   var t={paid:0,att:0,mis:0,left:0};
