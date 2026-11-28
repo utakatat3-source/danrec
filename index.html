@@ -133,6 +133,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .pill.warnpill{background:transparent;border:1px dashed var(--accent);color:var(--accent)}
 .pill.misspill{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
 .rec.missed{opacity:.65}
+.grp{margin-bottom:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.grp summary{cursor:pointer;font-weight:650;padding:3px 0;list-style:none}
+.grp summary::-webkit-details-marker{display:none}
+.grp .gsub{color:var(--muted);font-size:12px;font-weight:400;margin-top:2px}
+.grp-body{margin-top:6px}
+.grp .orow:last-child{border-bottom:none}
+.chips .grp{flex:1 1 100%}
+.chips .grp-body{display:flex;flex-wrap:wrap;gap:7px}
 .badge{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:99px;
   font-size:11px;font-weight:650;vertical-align:middle;line-height:1.6}
 .s-live{background:var(--accent);color:#fff}
@@ -288,6 +296,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div class="card">
     <div class="hd"><h2>花费总览</h2></div>
     <div class="kpis" id="cost-kpis" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="kpis" id="money-kpis" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="note" style="margin-top:-4px">金额按单次参考价估算；没填参考价的次卡按卡费 / 总次数，期限卡 / 月限卡按卡费 / 已扣总次数摊薄。扣天数的记录不按节算钱。</div>
     <div id="pass-body"></div>
   </div>
 </section>
@@ -438,6 +448,25 @@ function nextSeq(d){
 }
 /* 爽约：扣卡里的次数，但不算上过的课。r.missed 为 1 时是爽约记录。 */
 function isAttended(r){ return !r.missed; }
+/* ---- 按舞房分组卡片 ---- */
+/* 连锁店合组规则：舞房名在第一个分隔符（· - — ( （）之前的部分是品牌，
+   同一品牌的不同分店合为一组；没有分隔符的按全名分组；留空的卡归入“通用”。 */
+function studioGroupKey(st){
+  st=(st||"").trim();
+  if(!st) return "通用";
+  var i=st.search(/[·\-—(（]/);
+  return i>0? st.slice(0,i) : st;
+}
+function studioGroupLabel(key){ return key==="通用"?"通用（不限舞房）":key; }
+function groupCards(list){
+  var groups=[], byKey={};
+  list.forEach(function(c){
+    var k=studioGroupKey(c.studio);
+    if(!byKey[k]){ byKey[k]={key:k,cards:[]}; groups.push(byKey[k]); }
+    byKey[k].cards.push(c);
+  });
+  return groups;
+}
 function flatten(){
   var out=[];
   Object.keys(years).forEach(function(y){
@@ -731,21 +760,37 @@ function suggestBill(){
 function billChips(){
   var box=$("#c-bill"); if(!box) return; box.innerHTML="";
   var d=$("#i-date").value||today();
-  var main=[], rest=[];
-  allCardsSorted().forEach(function(c){
-    if(c.id===pick.bill) main.push(c);
-    else if(isHidden("card",c.id)) rest.push(c);
-    else main.push(c);
-  });
-  var show=billExpand? main.concat(rest):main;
-  show.forEach(function(c){
+  var all=allCardsSorted();
+  var vis=all.filter(function(c){ return !isHidden("card",c.id); });
+  var hid=all.filter(function(c){ return isHidden("card",c.id); });
+  function chipFor(c){
     var b=el("button","chip"+(pick.bill===c.id?" on":""),c.name); b.type="button";
     b.onclick=function(){ billTouched=true; pick.bill=(pick.bill===c.id?"":c.id); billChips(); };
-    box.appendChild(b);
+    return b;
+  }
+  /* 按舞房分组下拉：已选舞房那组、通用组、有已选卡的组默认展开，没选舞房时全展开 */
+  var wantKey=studioGroupKey(pick.studio);
+  groupCards(vis).forEach(function(g){
+    var det=el("details","grp");
+    var hasPick=g.cards.some(function(c){ return c.id===pick.bill; });
+    if(!pick.studio||g.key===wantKey||g.key==="通用"||hasPick) det.open=true;
+    var sm=el("summary");
+    sm.appendChild(document.createTextNode(studioGroupLabel(g.key)+" · "+g.cards.length+" 张卡"));
+    det.appendChild(sm);
+    var body=el("div","grp-body");
+    g.cards.forEach(function(c){ body.appendChild(chipFor(c)); });
+    det.appendChild(body);
+    box.appendChild(det);
   });
-  if(!billExpand&&rest.length){
-    var m=el("button","chip add","展开 "+rest.length); m.type="button";
-    m.onclick=function(){ billExpand=true; billChips(); }; box.appendChild(m);
+  if(hid.length){
+    var det2=el("details","grp");
+    var sm2=el("summary");
+    sm2.appendChild(document.createTextNode("已折叠的卡 · "+hid.length+" 张"));
+    det2.appendChild(sm2);
+    var body2=el("div","grp-body");
+    hid.forEach(function(c){ body2.appendChild(chipFor(c)); });
+    det2.appendChild(body2);
+    box.appendChild(det2);
   }
   var s=el("button","chip"+(pick.bill==="self"?" on":"")+" add","单独付费"); s.type="button";
   s.onclick=function(){ billTouched=true; pick.bill=(pick.bill==="self"?"":"self"); billChips(); };
@@ -1663,12 +1708,14 @@ function monthOf(d){ return (d||"").slice(0,7); }
 function cardUsage(c){
   var used=records.filter(function(r){ return billMap[r.id]===c.id; });
   var att=used.filter(isAttended);
+  var mis=used.filter(function(r){ return r.missed; });
   var wk=weekOf(today()), mo=monthOf(today());
   function sum(a){ return a.reduce(function(s,r){ return s+qtyOf(r); },0); }
+  function sumQ(a){ return a.filter(function(r){ return (r.unit||"次")!=="天"; }).reduce(function(s,r){ return s+qtyOf(r); },0); }
   var byCnt=used.filter(function(r){ return (r.unit||"次")!=="天"; });
   var byDay=used.filter(function(r){ return (r.unit||"次")==="天"; });
   return {
-    n:att.length, q:sum(used),
+    n:att.length, q:sum(used), aq:sumQ(att), mq:sumQ(mis),
     week:sum(byCnt.filter(function(r){ return (r.week||weekOf(r.date))===wk; })),
     month:sum(byCnt.filter(function(r){ return monthOf(r.date)===mo; })),
     monthDay:sum(byDay.filter(function(r){ return monthOf(r.date)===mo; })),
@@ -1676,6 +1723,23 @@ function cardUsage(c){
     per:att.length? c.price/att.length:0
   };
 }
+/* 每张卡的钱：已付卡费；已上课 / 未上课（爽约）消费按单次参考价估算，
+   没填参考价的次卡按卡费 / 总次数，期限卡 / 月限卡按卡费 / 已扣总次数摊薄；
+   剩余未消费 = 已付 - 已上课 - 未上课，不小于 0。扣天数的记录不按节算钱。 */
+function cardMoney(c){
+  var u=cardUsage(c), v=0;
+  if(c.unit>0) v=c.unit;
+  else if(c.kind==="count"&&c.total>0) v=c.price/c.total;
+  else if(u.q>0) v=c.price/u.q;
+  var att=u.aq*v, mis=u.mq*v;
+  return {paid:c.price||0, att:att, mis:mis, left:Math.max(0,(c.price||0)-att-mis), unit:v};
+}
+function sumMoney(list){
+  var t={paid:0,att:0,mis:0,left:0};
+  list.forEach(function(c){ var m=cardMoney(c); t.paid+=m.paid; t.att+=m.att; t.mis+=m.mis; t.left+=m.left; });
+  return t;
+}
+function fmtY(n){ return "¥"+Math.round(n).toLocaleString(); }
 function cardStatus(c){
   var d=today(), u=cardUsage(c);
   if(c.kind==="once") return {t:"单次消费",cls:"s-once",rank:3};
@@ -1703,13 +1767,24 @@ function renderPass(){
     [["¥"+spent.toLocaleString(),"总投入"],[n,"总课数"],[n?("¥"+(spent/n).toFixed(0)):"—","每节均价"]]
     .forEach(function(p){ var d=el("div","kpi"); d.appendChild(el("b",null,p[0])); d.appendChild(el("span",null,p[1])); kb.appendChild(d); });
   }
+  var mk=$("#money-kpis");
+  if(mk){
+    var tm=sumMoney(all);
+    mk.innerHTML="";
+    [[fmtY(tm.paid),"总消费"],[fmtY(tm.att),"已上课消费"],[fmtY(tm.mis),"未上课消费"],[fmtY(tm.left),"剩余未消费"]]
+    .forEach(function(p){ var d=el("div","kpi"); d.appendChild(el("b",null,p[0])); d.appendChild(el("span",null,p[1])); mk.appendChild(d); });
+  }
   if(!all.length){ box.appendChild(el("div","empty","还没有添加卡，去「设置 → 卡与花费」添加")); return; }
   var td=today();
-  all.slice().sort(function(a,b){
+  var sorted=all.slice().sort(function(a,b){
     var d=cardStatus(a).rank-cardStatus(b).rank;
     if(d) return d;
     return (b.start||"")<(a.start||"")?-1:1;
-  }).forEach(function(c){
+  });
+  groupCards(sorted).forEach(function(g){
+    var gm=sumMoney(g.cards);
+    box.appendChild(el("div","mon",studioGroupLabel(g.key)+" · 累计 "+fmtY(gm.paid)+" · 已上课 "+fmtY(gm.att)+" · 未上课 "+fmtY(gm.mis)+" · 剩余约 "+fmtY(gm.left)));
+    g.cards.forEach(function(c){
     var u=cardUsage(c), st=cardStatus(c), active=(st.t==="使用中");
     var w=el("div","pass");
     var hb=el("b",null,c.name);
@@ -1772,7 +1847,12 @@ function renderPass(){
         else line("回本还需",(need-u.n)+" 节（单次 ¥"+c.unit+"）",true);
       }
     }
+    var cm=cardMoney(c);
+    line("已上课消费",fmtY(cm.att));
+    line("未上课消费",fmtY(cm.mis));
+    line("剩余未消费",fmtY(cm.left));
     box.appendChild(w);
+    });
   });
 }
 /* ---- 卡编辑弹窗 ---- */
@@ -1823,38 +1903,49 @@ function renderCards(){
   box.innerHTML="";
   var live=allCardsSorted();
   if(!live.length){ box.appendChild(el("div","empty","还没有卡")); return; }
-  live.forEach(function(c){
-    var u=cardUsage(c);
-    var row=el("div","orow"); row.dataset.val=c.id;
-    var dh=el("button","obtn drag","≡"); dh.type="button";
-    var t=el("span");
-    t.appendChild(document.createTextNode(c.name));
-    var st2=cardStatus(c);
-    t.appendChild(el("span","badge "+st2.cls,st2.t));
-    t.appendChild(el("small",null,"  ¥"+c.price+" · "+kindName(c.kind)+" · 共 "+u.n+" 节"));
-    var hd2=el("button","obtn"+(isHidden("card",c.id)?" act":""),isHidden("card",c.id)?"◇":"◆");
-    hd2.onclick=function(){ toggleHidden("card",c.id); renderCards(); billChips(); };
-    var ed=el("button","obtn","✎"); ed.onclick=function(){ openCardDlg(c); };
-    var rm=el("button","obtn","✕");
-    rm.onclick=function(){
-      if(!confirm("删除「"+c.name+"」？上课记录不受影响。")) return;
-      c.deleted=true; c.updated_at=Date.now();
-      saveCards(); pushCards([c]); computeBills(); renderCards(); renderPass(); billChips();
-    };
-    row.appendChild(dh); row.appendChild(t); row.appendChild(hd2); row.appendChild(ed); row.appendChild(rm);
-    box.appendChild(row);
-  });
-  if(!box.dataset.sortable){
-    box.dataset.sortable="1";
-    makeSortable(box,function(vals){
+  /* 按舞房分组下拉：有使用中的卡的组默认展开，其他默认折叠；组内仍可拖动调优先级 */
+  groupCards(live).forEach(function(g){
+    var tm=sumMoney(g.cards);
+    var det=el("details","grp");
+    if(g.cards.some(function(c){ return cardStatus(c).t==="使用中"; })) det.open=true;
+    var sm=el("summary");
+    sm.appendChild(document.createTextNode(studioGroupLabel(g.key)+" · "+g.cards.length+" 张卡"));
+    sm.appendChild(el("div","gsub","累计花费 "+fmtY(tm.paid)+" · 已上课 "+fmtY(tm.att)+" · 未上课 "+fmtY(tm.mis)+" · 剩余未消费约 "+fmtY(tm.left)));
+    det.appendChild(sm);
+    var body=el("div","grp-body");
+    g.cards.forEach(function(c){
+      var u=cardUsage(c);
+      var row=el("div","orow"); row.dataset.val=c.id;
+      var dh=el("button","obtn drag","≡"); dh.type="button";
+      var t=el("span");
+      t.appendChild(document.createTextNode(c.name));
+      var st2=cardStatus(c);
+      t.appendChild(el("span","badge "+st2.cls,st2.t));
+      t.appendChild(el("small",null,"  ¥"+c.price+" · "+kindName(c.kind)+" · 共 "+u.n+" 节"));
+      var hd2=el("button","obtn"+(isHidden("card",c.id)?" act":""),isHidden("card",c.id)?"◇":"◆");
+      hd2.onclick=function(){ toggleHidden("card",c.id); renderCards(); billChips(); };
+      var ed=el("button","obtn","✎"); ed.onclick=function(){ openCardDlg(c); };
+      var rm=el("button","obtn","✕");
+      rm.onclick=function(){
+        if(!confirm("删除「"+c.name+"」？上课记录不受影响。")) return;
+        c.deleted=true; c.updated_at=Date.now();
+        saveCards(); pushCards([c]); computeBills(); renderCards(); renderPass(); billChips();
+      };
+      row.appendChild(dh); row.appendChild(t); row.appendChild(hd2); row.appendChild(ed); row.appendChild(rm);
+      body.appendChild(row);
+    });
+    det.appendChild(body);
+    box.appendChild(det);
+    makeSortable(body,function(){
+      /* 组内拖动后，按页面上的全部顺序重排优先级（跨组也生效） */
       var changed=[];
-      vals.forEach(function(id,k){
-        var c2=cardById(id);
+      Array.prototype.forEach.call(box.querySelectorAll(".grp-body .orow"),function(row,k){
+        var c2=cardById(row.dataset.val);
         if(c2&&c2.ord!==k){ c2.ord=k; c2.updated_at=Date.now(); changed.push(c2); }
       });
       if(changed.length){ saveCards(); pushCards(changed); computeBills(); renderCards(); renderPass(); toast("顺序已保存"); }
     });
-  }
+  });
 }
 function clearCfg(){ SB=null; try{ localStorage.removeItem(SBKEY); }catch(e){}
   $("#sb-url").value=""; $("#sb-key").value=""; setSync("已断开云端，改为仅本地存储");
