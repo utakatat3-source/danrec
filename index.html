@@ -1716,7 +1716,9 @@ function computeBills(){
   }
   function fits(c,r){
     var q=qtyOf(r), mk=c.id+"|"+monthOf(r.date);
-    if(c.studio && c.studio!==r.studio) return false;
+    /* 舞房按分组认：同一连锁的不同分店互通（之前这里是名字全等比对，
+       分店的课自动匹配不到连锁的卡，爽约扣了次数却没算到卡的钱上） */
+    if(!cardUsableAt(c, r.studio)) return false;
     if(r.date<c.start) return false;
     if(endOf[c.id] && r.date>endOf[c.id]) return false;
     if(c.kind==="count" && (left[c.id]||0)<q) return false;
