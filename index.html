@@ -1758,10 +1758,11 @@ function cardUsage(c){
   var wk=weekOf(today()), mo=monthOf(today());
   function sum(a){ return a.reduce(function(s,r){ return s+qtyOf(r); },0); }
   function sumQ(a){ return a.filter(function(r){ return (r.unit||"次")!=="天"; }).reduce(function(s,r){ return s+qtyOf(r); },0); }
+  function sumDay(a){ return a.filter(function(r){ return (r.unit||"次")==="天"; }).reduce(function(s,r){ return s+qtyOf(r); },0); }
   var byCnt=used.filter(function(r){ return (r.unit||"次")!=="天"; });
   var byDay=used.filter(function(r){ return (r.unit||"次")==="天"; });
   return {
-    n:att.length, q:sum(used), aq:sumQ(att), mq:sumQ(mis),
+    n:att.length, q:sum(used), aq:sumQ(att), mq:sumQ(mis), aqd:sumDay(att), mqd:sumDay(mis),
     week:sum(byCnt.filter(function(r){ return (r.week||weekOf(r.date))===wk; })),
     month:sum(byCnt.filter(function(r){ return monthOf(r.date)===mo; })),
     monthDay:sum(byDay.filter(function(r){ return monthOf(r.date)===mo; })),
@@ -1771,9 +1772,9 @@ function cardUsage(c){
 }
 /* 每张卡的钱：已付卡费；已上课 / 未上课（爽约）消费与剩余未消费的算法：
    期限卡 / 月限卡 / 畅跳卡按时间摊薄：剩余 = 卡费 × 剩余天数 / 总天数，
-   已消耗的钱按已上课 / 爽约的节数比例分摊，没上过课时消耗的钱全算未上课；
+   已消耗的钱按已上课 / 爽约的记录分摊（按次的按节数，扣天的按天数），没上过课时消耗的钱全算未上课；
    次卡按单次参考价算，没填参考价的按卡费 / 总次数；
-   剩余未消费 = 已付 - 已上课 - 未上课，不小于 0。扣天数的记录不按节算钱。 */
+   剩余未消费 = 已付 - 已上课 - 未上课，不小于 0。次卡上扣天数的记录不按节算钱。 */
 function cardMoney(c){
   var u=cardUsage(c);
   if((c.kind==="pass"||c.kind==="month"||c.kind==="free")&&c.start){
@@ -1785,7 +1786,9 @@ function cardMoney(c){
         if(td>c.start) elapsed=Math.min(total,Math.round((Date.parse(td+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5));
         var left=(c.price||0)*(total-elapsed)/total;
         var consumed=(c.price||0)-left, att=0, mis=0;
-        if(u.aq+u.mq>0){ att=consumed*u.aq/(u.aq+u.mq); mis=consumed-att; }
+        /* 期限卡的天数就是钱：扣天的记录按天数计入分摊（上了的算已上课，爽约的算未上课） */
+        var aq2=u.aq+(u.aqd||0), mq2=u.mq+(u.mqd||0);
+        if(aq2+mq2>0){ att=consumed*aq2/(aq2+mq2); mis=consumed-att; }
         else mis=consumed;
         return {paid:c.price||0, att:att, mis:mis, left:Math.max(0,left), unit:0};
       }
@@ -1838,16 +1841,39 @@ function renderPass(){
     [[fmtY(tm.paid),"总消费"],[fmtY(tm.att),"已上课消费"],[fmtY(tm.mis),"未上课消费"],[fmtY(tm.left),"剩余未消费"]]
     .forEach(function(p){ var d=el("div","kpi"); d.appendChild(el("b",null,p[0])); d.appendChild(el("span",null,p[1])); mk.appendChild(d); });
   }
-  /* 爽约没挂上卡时，未上课消费是 0 是算不出来的，不是没爽约：
-     直接在统计页告诉用户有几条爽约没挂卡。billMap 为空 = 没挂上任何卡；
-     "self" = 记了单独付费，本来就不进卡的钱。 */
-  var unattMissed=records.filter(function(r){ return r.missed&&!billMap[r.id]; }).length;
-  var selfMissed=records.filter(function(r){ return r.missed&&billMap[r.id]==="self"; }).length;
-  if(unattMissed>0){
-    var wn=el("div","note","⚠️ 有 "+unattMissed+" 条爽约没挂上卡（列表里显示“未登记”），没算进任何卡的钱里，所以未上课消费是 0。点开那条记录，在“用卡”里选一张卡再保存，就能算进去。"+
-      (selfMissed>0? " 另外 "+selfMissed+" 条爽约记的是单独付费，不进卡的钱。":""));
-    wn.style.cssText="border:1px solid #e8b23a;background:#fff8e6;border-radius:10px;padding:10px 12px;margin-bottom:12px";
-    box.insertBefore(wn,box.firstChild);
+  /* 爽约明细：每条爽约挂在哪张卡、算了多少钱，算不出来的说明原因 */
+  var missedRecs=records.filter(function(r){ return r.missed; });
+  if(missedRecs.length){
+    var det=el("div");
+    det.appendChild(el("div","mon","爽约明细（共 "+missedRecs.length+" 条）"));
+    missedRecs.forEach(function(r){
+      var bc=billMap[r.id];
+      var txt=r.date+" · "+(r.studio||"")+(r.teacher? " · "+r.teacher:"");
+      if(!bc) txt+=" — 未登记，没挂上卡，没算进钱里";
+      else if(bc==="self") txt+=" — 单独付费，不进卡的钱";
+      else{
+        var cc=cardById(bc);
+        if(!cc) txt+=" — 原来的卡已删，没算进钱里";
+        else{
+          var uu=cardUsage(cc), mm2=cardMoney(cc), share=0;
+          /* 分摊口径和 cardMoney 一致：期限卡上扣天按天数计入，次卡上扣天不按节算钱 */
+          var isTerm=(cc.kind==="pass"||cc.kind==="month"||cc.kind==="free");
+          var mqAll=uu.mq+(isTerm? (uu.mqd||0):0);
+          if((r.unit||"次")==="天"&&!isTerm) share=0;
+          else if(mqAll>0) share=mm2.mis/mqAll*qtyOf(r);
+          txt+=" — "+cc.name+" · 未上课 ¥"+Math.round(share);
+          if(Math.round(share)===0){
+            if(!(cc.price>0)) txt+="（卡没填金额）";
+            else if((r.unit||"次")==="天"&&!isTerm) txt+="（这条是扣天，不按节算钱）";
+            else if(!cc.start) txt+="（卡还没开卡）";
+            else if(today()<cc.start) txt+="（卡还没到开卡日期）";
+            else txt+="（这条没算出钱）";
+          }
+        }
+      }
+      det.appendChild(el("div","meta",txt));
+    });
+    box.insertBefore(det,box.firstChild);
   }
   if(!all.length){ box.appendChild(el("div","empty","还没有添加卡，去「设置 → 卡与花费」添加")); return; }
   var td=today();
