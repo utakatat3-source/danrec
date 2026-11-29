@@ -454,7 +454,8 @@ function isAttended(r){ return !r.missed; }
    北新泾都是 Dance Star，RB Dance、GH5 各自成组）；不在表里的，取名字开头的
    英文部分当舞房名（比如 New Star 大融城 和 New Star 虹桥合为 New Star），
    没有英文开头再按第一个分隔符（· - — ( （）之前的部分合组，没有分隔符的
-   按全名；留空的卡归入“通用”。 */
+   按全名；留空的卡归入“通用”。比对时不分大小写、忽略空格和分隔符，
+   "Made in V"、"made in v"、"MadeInV" 都算同一家。 */
 var CHAINS=[["dancestar","Dance Star"],["rbdance","RB Dance"],["gh5","GH5"]];
 function brandKey(s){
   var norm=(s||"").toLowerCase().replace(/[\s·\-—()（）]/g,"");
@@ -467,7 +468,7 @@ function englishHead(s){
   var m=(s||"").match(/^(?:[A-Za-z][A-Za-z0-9]*\s*)+/);
   return m? m[0].trim() : "";
 }
-function studioGroupKey(st){
+function studioDisplay(st){
   st=(st||"").trim();
   if(!st) return "通用";
   var b=brandKey(st);
@@ -477,22 +478,31 @@ function studioGroupKey(st){
   var j=st.search(/[·\-—(（]/);
   return j>0? st.slice(0,j) : st;
 }
+/* 分组用的比对键：全小写、去掉空格和分隔符，这样 "Made in V"、"made in v"、
+   "MadeInV" 都算同一家舞房；显示用的名字另外保留原样。 */
+function normKey(s){ return (s||"").toLowerCase().replace(/[\s·\-—()（）]/g,""); }
+function studioGroupKey(st){
+  return normKey(studioDisplay(st));
+}
 function studioGroupLabel(key){ return key==="通用"?"通用（不限舞房）":key; }
 /* 卡的分组：优先用卡上填的舞房；没填舞房的卡按卡名认舞房
   （比如卡名“GH5次卡”就是 GH5 的卡）；都认不出的才归入“通用”。 */
-function cardGroupKey(c){
-  if(c.studio&&c.studio.trim()) return studioGroupKey(c.studio);
+function cardGroupLabel(c){
+  if(c.studio&&c.studio.trim()) return studioDisplay(c.studio);
   var b=brandKey(c.name);
   if(b) return b;
   var en=englishHead(c.name);
   if(en) return en;
   return "通用";
 }
+function cardGroupKey(c){
+  return normKey(cardGroupLabel(c));
+}
 function groupCards(list){
   var groups=[], byKey={};
   list.forEach(function(c){
     var k=cardGroupKey(c);
-    if(!byKey[k]){ byKey[k]={key:k,cards:[]}; groups.push(byKey[k]); }
+    if(!byKey[k]){ byKey[k]={key:k,label:(k==="通用"?"通用（不限舞房）":cardGroupLabel(c)),cards:[]}; groups.push(byKey[k]); }
     byKey[k].cards.push(c);
   });
   return groups;
@@ -771,13 +781,29 @@ function cardActive(c,d){
   if(c.end && d>c.end) return false;
   return true;
 }
-/* 这张卡能不能用在这个舞房：没填舞房的卡全舞房通用；填了舞房的按舞房分组认
+/* 卡名认出的舞房是不是真有个舞房：连锁表里的，或上课记录里出现过的 */
+function knownStudioGroup(g){
+  if(!g||g==="通用") return false;
+  for(var i=0;i<CHAINS.length;i++) if(normKey(CHAINS[i][1])===g) return true;
+  var list=items("studio");
+  for(var j=0;j<list.length;j++) if(studioGroupKey(list[j])===g) return true;
+  return false;
+}
+/* 这张卡是不是某家专用的（而不是通用卡）：舞房栏填了就是专用的；
+   没填但卡名能认出已知舞房的也是专用的；其他的是通用卡 */
+function cardIsStudioSpecific(c){
+  if(!c) return false;
+  if(c.studio&&c.studio.trim()) return true;
+  var g=cardGroupKey(c);
+  return g!=="通用"&&knownStudioGroup(g);
+}
+/* 这张卡能不能用在这个舞房：通用卡全舞房能用；专用的卡按舞房分组认
    （同一连锁的不同分店互通，比如 Dance Star 大融城的卡能在虹桥用） */
 function cardUsableAt(c, studio){
   if(!c) return false;
-  if(!c.studio||!c.studio.trim()) return true;
+  if(!cardIsStudioSpecific(c)) return true;
   if(!studio) return true;
-  return studioGroupKey(c.studio)===studioGroupKey(studio);
+  return cardGroupKey(c)===studioGroupKey(studio);
 }
 function pickedCard(){
   if(!pick.bill||pick.bill==="self") return null;
@@ -798,7 +824,7 @@ function suggestBill(){
   for(var i=0;i<cs.length;i++){
     var c=cs[i];
     if(pick.studio){ if(!cardUsableAt(c,pick.studio)) continue; }
-    else if(c.studio&&c.studio.trim()) continue;
+    else if(cardIsStudioSpecific(c)) continue;
     if(!cardActive(c,d)) continue;
     hit=c; break;
   }
@@ -831,7 +857,7 @@ function billChips(){
     var hasPick=g.cards.some(function(c){ return c.id===pick.bill; });
     if(!pick.studio||g.key===wantKey||g.key==="通用"||hasPick) det.open=true;
     var sm=el("summary");
-    sm.appendChild(document.createTextNode(studioGroupLabel(g.key)+" · "+g.cards.length+" 张卡"));
+    sm.appendChild(document.createTextNode(g.label+" · "+g.cards.length+" 张卡"));
     det.appendChild(sm);
     var body=el("div","grp-body");
     g.cards.forEach(function(c){ body.appendChild(chipFor(c)); });
@@ -1818,7 +1844,7 @@ function renderPass(){
   });
   groupCards(sorted).forEach(function(g){
     var gm=sumMoney(g.cards);
-    box.appendChild(el("div","mon",studioGroupLabel(g.key)+" · 累计 "+fmtY(gm.paid)+" · 已上课 "+fmtY(gm.att)+" · 未上课 "+fmtY(gm.mis)+" · 剩余约 "+fmtY(gm.left)));
+    box.appendChild(el("div","mon",g.label+" · 累计 "+fmtY(gm.paid)+" · 已上课 "+fmtY(gm.att)+" · 未上课 "+fmtY(gm.mis)+" · 剩余约 "+fmtY(gm.left)));
     g.cards.forEach(function(c){
     var u=cardUsage(c), st=cardStatus(c), active=(st.t==="使用中");
     var w=el("div","pass");
@@ -1944,7 +1970,7 @@ function renderCards(){
     var det=el("details","grp");
     if(g.cards.some(function(c){ return cardStatus(c).t==="使用中"; })) det.open=true;
     var sm=el("summary");
-    sm.appendChild(document.createTextNode(studioGroupLabel(g.key)+" · "+g.cards.length+" 张卡"));
+    sm.appendChild(document.createTextNode(g.label+" · "+g.cards.length+" 张卡"));
     sm.appendChild(el("div","gsub","累计花费 "+fmtY(tm.paid)+" · 已上课 "+fmtY(tm.att)+" · 未上课 "+fmtY(tm.mis)+" · 剩余未消费约 "+fmtY(tm.left)));
     det.appendChild(sm);
     var body=el("div","grp-body");
