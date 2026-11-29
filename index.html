@@ -386,9 +386,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <b id="cdlg-title">添加卡</b>
   <div class="field" style="margin-top:12px"><label>名称</label><input id="cd-name" placeholder="如 大融城畅跳卡①"></div>
   <div class="field"><label>类型</label><div class="sel"><select id="cd-kind">
-    <option value="pass">期限卡（畅跳，按周限次）</option>
+    <option value="pass">期限卡（按周限次）</option>
+    <option value="free">畅跳卡（不限次数）</option>
     <option value="count">次卡（按次数）</option>
-    <option value="month">月限卡（年卡，按月限次）</option>
+    <option value="month">月限卡（按月限次）</option>
     <option value="once">单次消费</option>
   </select></div></div>
   <div class="field"><label>舞房（留空=不限）</label><div class="sel"><select id="cd-studio"></select></div></div>
@@ -1724,7 +1725,7 @@ function computeBills(){
     if(c.kind==="count" && (left[c.id]||0)<q) return false;
     if(isDay(r)) return true;            /* 扣天数只受有效期限制 */
     if(c.kind==="month"){
-      if((moDay[mk]||0)>=30) return false;               /* 当月天数扣满，次数作废 */
+      /* 扣天只吃有效期，不碰每月限次：当月扣了多少天，都不影响按次上的课 */
       if(c.limit>0 && (moUse[mk]||0)+q>c.limit) return false;
     }
     if(c.kind==="pass" && c.limit>0 && (wkUse[c.id+"|"+(r.week||weekOf(r.date))]||0)+q>c.limit) return false;
@@ -1769,13 +1770,13 @@ function cardUsage(c){
   };
 }
 /* 每张卡的钱：已付卡费；已上课 / 未上课（爽约）消费与剩余未消费的算法：
-   期限卡 / 月限卡按时间摊薄：剩余 = 卡费 × 剩余天数 / 总天数，
+   期限卡 / 月限卡 / 畅跳卡按时间摊薄：剩余 = 卡费 × 剩余天数 / 总天数，
    已消耗的钱按已上课 / 爽约的节数比例分摊，没上过课时消耗的钱全算未上课；
    次卡按单次参考价算，没填参考价的按卡费 / 总次数；
    剩余未消费 = 已付 - 已上课 - 未上课，不小于 0。扣天数的记录不按节算钱。 */
 function cardMoney(c){
   var u=cardUsage(c);
-  if((c.kind==="pass"||c.kind==="month")&&c.start){
+  if((c.kind==="pass"||c.kind==="month"||c.kind==="free")&&c.start){
     var effEnd=cardEnd[c.id]||c.end;
     if(effEnd){
       var total=Math.round((Date.parse(effEnd+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)+1;
@@ -1816,7 +1817,7 @@ function cardStatus(c){
   return {t:"使用中",cls:"s-live",rank:1};
 }
 function kindName(k){
-  return {pass:"期限卡",count:"次卡",month:"月限卡",once:"单次消费"}[k]||"卡";
+  return {pass:"期限卡",free:"畅跳卡",count:"次卡",month:"月限卡",once:"单次消费"}[k]||"卡";
 }
 function renderPass(){
   var box=$("#pass-body"); if(!box) return;
@@ -1836,6 +1837,17 @@ function renderPass(){
     mk.innerHTML="";
     [[fmtY(tm.paid),"总消费"],[fmtY(tm.att),"已上课消费"],[fmtY(tm.mis),"未上课消费"],[fmtY(tm.left),"剩余未消费"]]
     .forEach(function(p){ var d=el("div","kpi"); d.appendChild(el("b",null,p[0])); d.appendChild(el("span",null,p[1])); mk.appendChild(d); });
+  }
+  /* 爽约没挂上卡时，未上课消费是 0 是算不出来的，不是没爽约：
+     直接在统计页告诉用户有几条爽约没挂卡。billMap 为空 = 没挂上任何卡；
+     "self" = 记了单独付费，本来就不进卡的钱。 */
+  var unattMissed=records.filter(function(r){ return r.missed&&!billMap[r.id]; }).length;
+  var selfMissed=records.filter(function(r){ return r.missed&&billMap[r.id]==="self"; }).length;
+  if(unattMissed>0){
+    var wn=el("div","note","⚠️ 有 "+unattMissed+" 条爽约没挂上卡（列表里显示“未登记”），没算进任何卡的钱里，所以未上课消费是 0。点开那条记录，在“用卡”里选一张卡再保存，就能算进去。"+
+      (selfMissed>0? " 另外 "+selfMissed+" 条爽约记的是单独付费，不进卡的钱。":""));
+    wn.style.cssText="border:1px solid #e8b23a;background:#fff8e6;border-radius:10px;padding:10px 12px;margin-bottom:12px";
+    box.insertBefore(wn,box.firstChild);
   }
   if(!all.length){ box.appendChild(el("div","empty","还没有添加卡，去「设置 → 卡与花费」添加")); return; }
   var td=today();
@@ -1872,7 +1884,7 @@ function renderPass(){
       var m1=el("div","meter"),i1=el("i");
       i1.style.width=Math.min(100,Math.round(u.week/c.limit*100))+"%"; m1.appendChild(i1); w.appendChild(m1);
     }
-    if(c.kind==="month"){
+    if(c.kind==="month"||c.kind==="free"){
       var eff=cardEnd[c.id]||c.end||"";
       if(c.end){
         if(cardDays[c.id]>0){
@@ -1883,10 +1895,12 @@ function renderPass(){
           line("剩余天数", (dl>0? dl:0)+" 天", dl<=30);
         }
       }
+    }
+    if(c.kind==="month"){
       if(c.limit>0){
-        var mdFull=(cardMonthDays[c.id]||0)>=30;
-        var usedM=mdFull? c.limit:u.month;
-        line("本月次数（"+monthOf(td)+"）", usedM+" / "+c.limit+(mdFull?"（天数已扣满）":""), usedM>=c.limit);
+        /* 本月次数只算按次上的课，扣天不占次数 */
+        var usedM=u.month;
+        line("本月次数（"+monthOf(td)+"）", usedM+" / "+c.limit, usedM>=c.limit);
         var m2=el("div","meter"),i2=el("i");
         i2.style.width=Math.min(100,Math.round(usedM/c.limit*100))+"%"; m2.appendChild(i2); w.appendChild(m2);
         line("本月剩余", Math.max(0,c.limit-usedM)+" 次");
@@ -1943,6 +1957,9 @@ function openCardDlg(c){
 function syncKindLabel(){
   var k=$("#cd-kind").value;
   $("#cd-limit-l").textContent = k==="month"? "每月限次":"每周限次";
+  /* 畅跳卡不限次数，不用填限次 */
+  var lf=$("#cd-limit").closest(".field");
+  if(lf) lf.style.display = (k==="free")?"none":"";
 }
 function saveCardDlg(){
   var c=editingCard;
@@ -1952,7 +1969,7 @@ function saveCardDlg(){
   c.start=$("#cd-start").value;
   c.end=$("#cd-end").value;
   c.price=parseFloat($("#cd-price").value)||0;
-  c.limit=parseInt($("#cd-limit").value,10)||0;
+  c.limit=(c.kind==="free")?0:(parseInt($("#cd-limit").value,10)||0);
   c.total=parseInt($("#cd-total").value,10)||0;
   c.unit=parseFloat($("#cd-unit").value)||0;
   c.updated_at=Date.now(); c.deleted=false;
