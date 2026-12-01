@@ -1841,40 +1841,6 @@ function renderPass(){
     [[fmtY(tm.paid),"总消费"],[fmtY(tm.att),"已上课消费"],[fmtY(tm.mis),"未上课消费"],[fmtY(tm.left),"剩余未消费"]]
     .forEach(function(p){ var d=el("div","kpi"); d.appendChild(el("b",null,p[0])); d.appendChild(el("span",null,p[1])); mk.appendChild(d); });
   }
-  /* 爽约明细：每条爽约挂在哪张卡、算了多少钱，算不出来的说明原因 */
-  var missedRecs=records.filter(function(r){ return r.missed; });
-  if(missedRecs.length){
-    var det=el("div");
-    det.appendChild(el("div","mon","爽约明细（共 "+missedRecs.length+" 条）"));
-    missedRecs.forEach(function(r){
-      var bc=billMap[r.id];
-      var txt=r.date+" · "+(r.studio||"")+(r.teacher? " · "+r.teacher:"");
-      if(!bc) txt+=" — 未登记，没挂上卡，没算进钱里";
-      else if(bc==="self") txt+=" — 单独付费，不进卡的钱";
-      else{
-        var cc=cardById(bc);
-        if(!cc) txt+=" — 原来的卡已删，没算进钱里";
-        else{
-          var uu=cardUsage(cc), mm2=cardMoney(cc), share=0;
-          /* 分摊口径和 cardMoney 一致：期限卡上扣天按天数计入，次卡上扣天不按节算钱 */
-          var isTerm=(cc.kind==="pass"||cc.kind==="month"||cc.kind==="free");
-          var mqAll=uu.mq+(isTerm? (uu.mqd||0):0);
-          if((r.unit||"次")==="天"&&!isTerm) share=0;
-          else if(mqAll>0) share=mm2.mis/mqAll*qtyOf(r);
-          txt+=" — "+cc.name+" · 未上课 ¥"+Math.round(share);
-          if(Math.round(share)===0){
-            if(!(cc.price>0)) txt+="（卡没填金额）";
-            else if((r.unit||"次")==="天"&&!isTerm) txt+="（这条是扣天，不按节算钱）";
-            else if(!cc.start) txt+="（卡还没开卡）";
-            else if(today()<cc.start) txt+="（卡还没到开卡日期）";
-            else txt+="（这条没算出钱）";
-          }
-        }
-      }
-      det.appendChild(el("div","meta",txt));
-    });
-    box.insertBefore(det,box.firstChild);
-  }
   if(!all.length){ box.appendChild(el("div","empty","还没有添加卡，去「设置 → 卡与花费」添加")); return; }
   var td=today();
   var sorted=all.slice().sort(function(a,b){
@@ -1910,7 +1876,9 @@ function renderPass(){
       var m1=el("div","meter"),i1=el("i");
       i1.style.width=Math.min(100,Math.round(u.week/c.limit*100))+"%"; m1.appendChild(i1); w.appendChild(m1);
     }
-    if(c.kind==="month"||c.kind==="free"){
+    /* 期限卡 / 月限卡 / 畅跳卡都显示到期日和时间进度：钱是按剩余天数 / 总天数算的，
+       天数对得上，钱才对得上 */
+    if(c.kind==="month"||c.kind==="free"||c.kind==="pass"){
       var eff=cardEnd[c.id]||c.end||"";
       if(c.end){
         if(cardDays[c.id]>0){
@@ -1919,6 +1887,11 @@ function renderPass(){
         if(eff){
           var dl=Math.round((Date.parse(eff+"T00:00:00Z")-Date.parse(td+"T00:00:00Z"))/864e5);
           line("剩余天数", (dl>0? dl:0)+" 天", dl<=30);
+          if(c.start){
+            var tot=Math.round((Date.parse(eff+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)+1;
+            var el2=Math.max(0,Math.min(tot,Math.round((Date.parse(td+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)));
+            line("时间进度","已过 "+el2+" 天 / 共 "+tot+" 天");
+          }
         }
       }
     }
