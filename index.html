@@ -297,7 +297,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div class="hd"><h2>花费总览</h2></div>
     <div class="kpis" id="cost-kpis" style="grid-template-columns:repeat(3,1fr)"></div>
     <div class="kpis" id="money-kpis" style="grid-template-columns:repeat(4,1fr)"></div>
-    <div class="note" style="margin-top:-4px">金额按单次参考价估算；期限卡 / 月限卡按时间摊薄（剩余天数 ÷ 总天数），没填参考价的次卡按卡费 / 总次数；扣天数的记录不按节算钱。</div>
+    <div class="note" style="margin-top:-4px">金额按单次参考价估算；期限卡 / 月限卡按时间摊薄（剩余天数 ÷ 总天数），没填参考价的次卡按卡费 / 总次数；扣天数的记录不按节算钱。点一张卡可直接编辑它。</div>
     <div id="pass-body"></div>
   </div>
 </section>
@@ -351,6 +351,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div class="hd"><h2>加到手机桌面</h2></div>
     <div class="note">Safari 打开本页 → 底部分享按钮 → 添加到主屏幕。<br>若没看到该选项，滚到列表最底部点「编辑操作」把它加进来。</div>
   </div>
+  <div class="note" id="ver" style="text-align:center"></div>
 </section>
 </main>
 
@@ -417,6 +418,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <script>
 (function(){
 "use strict";
+/* 版本号：每次推新版时改这里，设置页底部会显示，方便确认新代码已加载 */
+var APP_VERSION="20261205-1";
 var SEED={"S":[],"Y":[],"T":[],"R":[]};
 var MAXSTAR=4, LKEY="dance_log_v3";
 var DB=null, LOCAL=false, years={}, records=[], ready=false;
@@ -1854,8 +1857,12 @@ function renderPass(){
     g.cards.forEach(function(c){
     var u=cardUsage(c), st=cardStatus(c), active=(st.t==="使用中");
     var w=el("div","pass");
+    /* 点一张卡直接去改它：跳到设置并打开这张卡的编辑框 */
+    w.style.cursor="pointer";
+    w.onclick=function(){ show("set"); openCardDlg(c); };
     var hb=el("b",null,c.name);
     hb.appendChild(el("span","badge "+st.cls,st.t));
+    var pen=el("span",null," ✎"); pen.style.cssText="font-weight:400;color:var(--muted);font-size:12px"; hb.appendChild(pen);
     w.appendChild(hb);
     var sub=[kindName(c.kind)];
     if(c.studio) sub.push(c.studio);
@@ -2080,6 +2087,7 @@ $("#cd-kind").onchange=syncKindLabel;
 if(sbOn()){ $("#sb-url").value=SB.url; $("#sb-key").value=SB.key; }
 
 buildStars(); resetForm(); renderAll(); initStore();
+$("#ver").textContent="danrec · 版本 "+APP_VERSION;
 if(sbOn()) setTimeout(syncNow,300);
 })();
 </script>
