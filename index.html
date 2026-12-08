@@ -163,6 +163,57 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .dayord span{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;
   font-size:14px;color:var(--muted);border:1px solid var(--line);border-radius:10px}
 .hidden{display:none!important}
+
+/* ---- 年度报告（20261209 新增） ---- */
+#annual-open{background:linear-gradient(135deg,#c94f70,#7e6b8f);font-size:16px;padding:14px;
+  box-shadow:0 4px 16px rgba(201,79,112,.35)}
+.annual{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;color:#fff;
+  overflow:hidden;background:#1a1a2e}
+.ann-head{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 8px}
+.ann-close{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.16);
+  color:#fff;font-size:15px;line-height:1}
+.ann-title{flex:1;font-size:15px;font-weight:650;letter-spacing:.2em;text-align:center}
+.ann-yearsel{flex:0 0 auto}
+.ann-yearsel select{height:34px;line-height:32px;font-size:14px;background:rgba(255,255,255,.16);
+  color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:0 8px;width:auto}
+.ann-yearsel select option{color:#1c1917}
+.ann-demo{margin:0 14px 4px;padding:6px 10px;border-radius:8px;background:rgba(255,209,102,.18);
+  border:1px dashed rgba(255,209,102,.7);color:#ffd166;font-size:12px;text-align:center}
+.ann-body{flex:1;position:relative;overflow:hidden}
+.ann-slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;
+  padding:20px 26px 110px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ann-slide.on{display:flex}
+.ann-kicker{font-size:12px;letter-spacing:.4em;opacity:.75;font-weight:650}
+.ann-big{font-size:62px;font-weight:800;line-height:1.15;margin:16px 0 8px;word-break:break-word}
+.ann-big.sm{font-size:44px}
+.ann-sub{font-size:16px;line-height:1.75;opacity:.93}
+.ann-sub small{display:block;font-size:12.5px;opacity:.75;margin-top:10px;line-height:1.6}
+.ann-rows{margin-top:24px;display:flex;flex-direction:column;gap:10px}
+.ann-row{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  background:rgba(255,255,255,.14);border-radius:12px;padding:12px 14px;font-size:15px}
+.ann-row .v{font-weight:700;white-space:nowrap}
+.ann-bar{height:10px;background:rgba(255,255,255,.22);border-radius:5px;overflow:hidden;margin-top:8px}
+.ann-bar i{display:block;height:100%;background:#fff;border-radius:5px}
+.ann-months{display:flex;align-items:flex-end;gap:4px;height:160px;margin-top:26px}
+.ann-mcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;min-width:0}
+.ann-mbar{width:100%;max-width:24px;background:rgba(255,255,255,.75);border-radius:4px 4px 0 0}
+.ann-mbar.top{background:#ffd166}
+.ann-mnum{font-size:10px;opacity:.9}
+.ann-mlab{font-size:10px;opacity:.75}
+.ann-kws{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.ann-kw{padding:10px 18px;border-radius:99px;background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.45);font-size:17px;font-weight:700}
+.ann-btns{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+.ann-btns button{padding:13px;border-radius:12px;background:#fff;color:#1c1917;font-weight:700;font-size:15px}
+.ann-btns button.ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4)}
+.ann-dots{position:absolute;bottom:76px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:5;pointer-events:none}
+.ann-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4)}
+.ann-dots i.on{background:#fff;width:18px;border-radius:4px}
+.ann-nav{position:absolute;bottom:0;left:0;right:0;display:flex;gap:10px;z-index:6;
+  padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.ann-nav button{flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,.16);
+  color:#fff;font-weight:650;font-size:15px;border:1px solid rgba(255,255,255,.25)}
+.ann-nav button:disabled{opacity:.3}
 </style>
 </head>
 <body>
@@ -239,6 +290,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </section>
 
 <section id="v-stats" class="hidden">
+  <button class="btn" id="annual-open" style="margin-bottom:12px">✨ 生成年度报告</button>
   <div class="card" style="padding:12px">
     <div class="row" style="gap:8px;margin-bottom:8px">
       <div class="sel"><select id="s-quick">
@@ -413,13 +465,28 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </div>
 </div></dialog>
 
+
+<div id="annual" class="annual hidden">
+  <div class="ann-head">
+    <button class="ann-close" id="ann-close" aria-label="关闭">✕</button>
+    <div class="ann-title">年度报告</div>
+    <div class="sel ann-yearsel"><select id="ann-year"></select></div>
+  </div>
+  <div class="ann-demo" id="ann-demo" hidden>演示数据 · 非真实记录</div>
+  <div class="ann-body" id="ann-body"></div>
+  <div class="ann-dots" id="ann-dots"></div>
+  <div class="ann-nav">
+    <button id="ann-prev">← 上一页</button>
+    <button id="ann-next">下一页 →</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
 (function(){
 "use strict";
 /* 版本号：每次推新版时改这里，设置页底部会显示，方便确认新代码已加载 */
-var APP_VERSION="20261205-1";
+var APP_VERSION="20261209-1";
 var SEED={"S":[],"Y":[],"T":[],"R":[]};
 var MAXSTAR=4, LKEY="dance_log_v3";
 var DB=null, LOCAL=false, years={}, records=[], ready=false;
@@ -2086,6 +2153,298 @@ $("#cd-cancel").onclick=function(){ $("#cdlg").close(); };
 $("#cd-kind").onchange=syncKindLabel;
 if(sbOn()){ $("#sb-url").value=SB.url; $("#sb-key").value=SB.key; }
 
+/* ==ANNUAL-START== */
+/* ---- 年度报告（20261209 新增）：只读 records / CARDS，不改现有逻辑 ---- */
+var ANN_GRADS=[
+ "linear-gradient(165deg,#14142b 0%,#3b2a5e 45%,#c94f70 100%)",
+ "linear-gradient(165deg,#0f2027 0%,#203a43 50%,#2c5364 100%)",
+ "linear-gradient(165deg,#20002b 0%,#6b1d5e 55%,#c94f70 100%)",
+ "linear-gradient(165deg,#10231b 0%,#1d5c46 55%,#3fa98a 100%)",
+ "linear-gradient(165deg,#1b1040 0%,#4a2b8f 55%,#8e44ad 100%)",
+ "linear-gradient(165deg,#3a0d0d 0%,#8f2b2b 55%,#e8845a 100%)",
+ "linear-gradient(165deg,#0b1e3a 0%,#1d4e89 55%,#4a90d9 100%)",
+ "linear-gradient(165deg,#2b1a08 0%,#8a5a1d 55%,#e8a33d 100%)",
+ "linear-gradient(165deg,#101010 0%,#3d3d3d 50%,#7e6b8f 100%)",
+ "linear-gradient(165deg,#0d2b26 0%,#1f6f5c 55%,#57b98a 100%)",
+ "linear-gradient(165deg,#2b0a3d 0%,#7b2d8e 55%,#ef7593 100%)"
+];
+var ANN_WD=["周一","周二","周三","周四","周五","周六","周日"];
+function annEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function annualSource(){
+  if(window.DANREC_DEMO) return {records:window.DANREC_DEMO.records||[], cards:window.DANREC_DEMO.cards||[]};
+  return {records:records, cards:liveCards()};
+}
+function annualYears(src){
+  var y={};
+  src.records.forEach(function(r){ var yy=(r.date||"").slice(0,4); if(/^\d{4}$/.test(yy)) y[yy]=1; });
+  return Object.keys(y).sort();
+}
+function annTopN(list, keyFn, labelFn, n){
+  var m={};
+  list.forEach(function(r){
+    var k=keyFn(r);
+    if(!m[k]) m[k]={key:k, name:labelFn? labelFn(r):k, count:0};
+    m[k].count++;
+  });
+  var arr=Object.keys(m).map(function(k){ return m[k]; });
+  arr.sort(function(a,b){ return b.count-a.count || (a.name<b.name?-1:1); });
+  return arr.slice(0,n||3);
+}
+function computeAnnual(y, src){
+  var yy=String(y);
+  var rs=src.records.filter(function(r){ return isAttended(r)&&(r.date||"").slice(0,4)===yy; });
+  var missed=src.records.filter(function(r){ return r.missed&&(r.date||"").slice(0,4)===yy; });
+  if(!rs.length) return null;
+  rs=rs.slice().sort(cmpDateSeq);
+  var days={}, weeks={}, months=[0,0,0,0,0,0,0,0,0,0,0,0], wd=[0,0,0,0,0,0,0], perDay={};
+  var lvSum=0, lvN=0, lv3=0, weekNums={}, lvDist=[0,0,0,0,0];
+  rs.forEach(function(r){
+    days[r.date]=1;
+    var w=r.week||weekOf(r.date); weeks[w]=1;
+    var wn=parseInt((w||"").replace(/\D/g,""),10); if(wn) weekNums[wn]=1;
+    var mo=parseInt((r.date||"").slice(5,7),10); if(mo>=1&&mo<=12) months[mo-1]++;
+    var d=new Date(r.date+"T00:00:00"); if(!isNaN(d)) wd[(d.getDay()+6)%7]++;
+    perDay[r.date]=(perDay[r.date]||0)+1;
+    lvDist[r.level||0]++;
+    if(r.level>0){ lvSum+=r.level; lvN++; if(r.level>=3) lv3++; }
+  });
+  var weekList=Object.keys(weekNums).map(function(x){ return parseInt(x,10); }).sort(function(a,b){ return a-b; });
+  var streak=0, cur=0, prev=null;
+  weekList.forEach(function(n){ if(prev!==null&&n===prev+1) cur++; else cur=1; if(cur>streak) streak=cur; prev=n; });
+  var maxDay=0; Object.keys(perDay).forEach(function(k){ if(perDay[k]>maxDay) maxDay=perDay[k]; });
+  var wdMax=0, wdIdx=0; wd.forEach(function(v,i){ if(v>wdMax){ wdMax=v; wdIdx=i; } });
+  var maxMonth=0, maxMonthIdx=0;
+  months.forEach(function(v,i){ if(v>maxMonth){ maxMonth=v; maxMonthIdx=i; } });
+  var before={};
+  src.records.forEach(function(r){ if(isAttended(r)&&(r.date||"").slice(0,4)<yy&&r.teacher) before[r.teacher]=1; });
+  var thisYearT={}; rs.forEach(function(r){ if(r.teacher) thisYearT[r.teacher]=1; });
+  var newT=Object.keys(thisYearT).filter(function(t){ return !before[t]; }).length;
+  var newCards=src.cards.filter(function(c){ return c.start&&(c.start||"").slice(0,4)===yy; });
+  var spent=newCards.reduce(function(a,c){ return a+(c.price||0); },0);
+  var wkN=Object.keys(weeks).length;
+  return {
+    year:yy, total:rs.length, missed:missed.length,
+    attRate:(rs.length+missed.length)? Math.round(rs.length/(rs.length+missed.length)*100):100,
+    days:Object.keys(days).length, weeks:wkN,
+    avgWeek:wkN? rs.length/wkN:0,
+    first:rs[0].date, last:rs[rs.length-1].date,
+    months:months, maxMonth:maxMonth, maxMonthIdx:maxMonthIdx,
+    studios:annTopN(rs,function(r){ return studioGroupKey(r.studio); },function(r){ return studioDisplay(r.studio); }),
+    styles:annTopN(rs,function(r){ return r.style||"（未填）"; }),
+    teachers:annTopN(rs,function(r){ return r.teacher||"（未填）"; }),
+    newTeachers:newT,
+    avgLv:lvN? lvSum/lvN:0, lvRated:lvN, lv3:lv3, lvDist:lvDist,
+    wdIdx:wdIdx, wdCount:wdMax, maxDay:maxDay, streak:streak,
+    newCards:newCards.length, spent:spent,
+    avgCost:rs.length? spent/rs.length:0
+  };
+}
+function annualKeywords(a){
+  var k=[];
+  if(a.streak>=8) k.push("自律王者");
+  if(a.styles.length&&a.styles[0].count/a.total>=0.4) k.push("专一型选手");
+  if(a.total>=100) k.push("百节达人"); else if(a.total>=50) k.push("高产选手");
+  if(a.missed===0&&a.total>=10) k.push("零爽约");
+  if(a.avgLv>=3&&a.lvRated>=5) k.push("挑战者");
+  if(a.newTeachers>=5) k.push("体验派");
+  if(a.maxDay>=3) k.push("单日爆发");
+  if(!k.length) k.push("稳步前行");
+  return k.slice(0,3);
+}
+function annualShareText(a){
+  var lines=[
+    "我的 "+a.year+" 舞蹈年度报告 💃",
+    "今年上了 "+a.total+" 节课，跨越 "+a.days+" 天、"+a.weeks+" 周，平均每周 "+a.avgWeek.toFixed(1)+" 节。",
+    "最爱舞房："+a.studios[0].name+"（"+a.studios[0].count+" 节）；最爱舞种："+a.styles[0].name+"；最爱老师："+a.teachers[0].name+"。",
+    "平均难度 "+a.avgLv.toFixed(2)+"★，3 星以上 "+a.lv3+" 节；出勤率 "+a.attRate+"%。",
+    "关键词："+annualKeywords(a).join(" · ")
+  ];
+  return lines.join("\n");
+}
+function annRows(items){
+  return '<div class="ann-rows">'+items.map(function(it){
+    return '<div class="ann-row"><span>'+annEsc(it[0])+'</span><span class="v">'+annEsc(it[1])+'</span></div>';
+  }).join("")+'</div>';
+}
+function annTopRows(list, total){
+  var max=list.length? list[0].count:1;
+  return '<div class="ann-rows">'+list.map(function(it){
+    var pct=Math.round(it.count/total*100);
+    return '<div style="margin-bottom:4px"><div class="ann-row" style="margin-bottom:0"><span>'+annEsc(it.name)+'</span><span class="v">'+it.count+' 节 · '+pct+'%</span></div>'+
+      '<div class="ann-bar"><i style="width:'+Math.round(it.count/max*100)+'%"></i></div></div>';
+  }).join("")+'</div>';
+}
+function buildAnnualSlides(a, y){
+  if(!a) return [{bg:ANN_GRADS[0], html:
+    '<div class="ann-kicker">DANREC · '+annEsc(y)+' 年度报告</div>'+
+    '<div class="ann-big sm">这一年<br>还没有记录</div>'+
+    '<div class="ann-sub">换个年份看看，<br>或者先去记一节课，<br>明年这时候再回来翻。</div>'}];
+  var pct=function(n){ return Math.round(n/a.total*100); };
+  var monthsHtml='<div class="ann-months">'+a.months.map(function(v,i){
+    var h=a.maxMonth? Math.max(v? 8:2, Math.round(v/a.maxMonth*100)):2;
+    return '<div class="ann-mcol"><span class="ann-mnum">'+(v||"")+'</span>'+
+      '<div class="ann-mbar'+(i===a.maxMonthIdx&&v>0?" top":"")+'" style="height:'+h+'%"></div>'+
+      '<span class="ann-mlab">'+(i+1)+'月</span></div>';
+  }).join("")+'</div>';
+  var lvBars=["未评","★1","★2","★3","★4"].map(function(n,i){
+    return '<div class="ann-row"><span>'+n+'</span><span class="v">'+a.lvDist[i]+' 节</span></div>';
+  }).join("");
+  return [
+    {bg:ANN_GRADS[0], html:
+      '<div class="ann-kicker">DANREC · '+a.year+' 年度报告</div>'+
+      '<div class="ann-big">'+a.total+' 节</div>'+
+      '<div class="ann-sub">今年你跳了 '+a.total+' 节课<br>'+a.first+' — '+a.last+'<br>共 '+a.days+' 天 · '+a.weeks+' 周有课</div>'},
+    {bg:ANN_GRADS[1], html:
+      '<div class="ann-kicker">总览</div>'+
+      '<div class="ann-big">'+a.total+' 节</div>'+
+      '<div class="ann-sub">平均每周 '+a.avgWeek.toFixed(1)+' 节，'+(a.avgWeek>=2?"节奏相当稳。":"细水长流，也挺好。")+'</div>'+
+      annRows([["有课天数",a.days+" 天"],["有课周数",a.weeks+" 周"],["平均每周",a.avgWeek.toFixed(1)+" 节"]])},
+    {bg:ANN_GRADS[2], html:
+      '<div class="ann-kicker">月度曲线</div>'+
+      '<div class="ann-big sm">'+(a.maxMonthIdx+1)+' 月最拼</div>'+
+      '<div class="ann-sub">'+(a.maxMonthIdx+1)+' 月上了 '+a.maxMonth+' 节，是今年的高峰。</div>'+monthsHtml},
+    {bg:ANN_GRADS[3], html:
+      '<div class="ann-kicker">最爱舞房</div>'+
+      '<div class="ann-big sm">'+annEsc(a.studios[0].name)+'</div>'+
+      '<div class="ann-sub">在这里上了 '+a.studios[0].count+' 节，占全年的 '+pct(a.studios[0].count)+'%。'+
+      (pct(a.studios[0].count)>=50?"一半以上的课都在这儿，算是半个家了。":"")+'</div>'+
+      annTopRows(a.studios, a.total)},
+    {bg:ANN_GRADS[4], html:
+      '<div class="ann-kicker">最爱舞种</div>'+
+      '<div class="ann-big sm">'+annEsc(a.styles[0].name)+'</div>'+
+      '<div class="ann-sub">今年上了 '+a.styles[0].count+' 节 '+annEsc(a.styles[0].name)+'，占 '+pct(a.styles[0].count)+'%。'+
+      (pct(a.styles[0].count)>=40?"认准一个方向往下跳。":"")+'</div>'+
+      annTopRows(a.styles, a.total)},
+    {bg:ANN_GRADS[5], html:
+      '<div class="ann-kicker">最爱老师</div>'+
+      '<div class="ann-big sm">'+annEsc(a.teachers[0].name)+'</div>'+
+      '<div class="ann-sub">跟TA上了 '+a.teachers[0].count+' 节，占 '+pct(a.teachers[0].count)+'%。'+
+      (a.teachers[0].count>=10?"老搭档了。":"")+'</div>'+
+      annRows([["最爱老师占比",pct(a.teachers[0].count)+"%"],["今年新试的老师",a.newTeachers+" 位"]])+
+      annTopRows(a.teachers, a.total)},
+    {bg:ANN_GRADS[6], html:
+      '<div class="ann-kicker">难度进阶</div>'+
+      '<div class="ann-big">'+(a.lvRated? a.avgLv.toFixed(2)+"★":"—")+'</div>'+
+      '<div class="ann-sub">'+(a.lvRated? "今年平均难度 "+a.avgLv.toFixed(2)+"★，3 星以上上了 "+a.lv3+" 节。":"今年还没给难度打过星。")+'</div>'+
+      '<div class="ann-rows">'+lvBars+'</div>'},
+    {bg:ANN_GRADS[7], html:
+      '<div class="ann-kicker">时间习惯</div>'+
+      '<div class="ann-big sm">'+ANN_WD[a.wdIdx]+'型选手</div>'+
+      '<div class="ann-sub">'+ANN_WD[a.wdIdx]+'是你最常上课的日子。</div>'+
+      annRows([["最常上课",ANN_WD[a.wdIdx]+" · "+a.wdCount+" 节"],["单日最多",a.maxDay+" 节"],["最长连续有课",a.streak+" 周"]])},
+    {bg:ANN_GRADS[8], html:
+      '<div class="ann-kicker">花费</div>'+
+      '<div class="ann-big">¥'+Math.round(a.spent).toLocaleString()+'</div>'+
+      '<div class="ann-sub">今年新开了 '+a.newCards+' 张卡，平均每节 ¥'+(a.total? Math.round(a.avgCost):"—")+'。'+
+      (a.newCards? "":"今年没新开卡。")+'</div>'+
+      annRows([["今年新开卡",a.newCards+" 张"],["今年开卡投入","¥"+Math.round(a.spent).toLocaleString()],["平均每节",a.total? "¥"+Math.round(a.avgCost):"—"]])+
+      '<div class="ann-sub"><small>按开卡金额算，详细按时间摊薄见统计页花费总览。</small></div>'},
+    {bg:ANN_GRADS[9], html:
+      '<div class="ann-kicker">爽约与坚持</div>'+
+      '<div class="ann-big">'+a.attRate+'%</div>'+
+      '<div class="ann-sub">出勤率 '+a.attRate+'%，'+(a.missed===0?"全年零爽约，厉害。":"爽约了 "+a.missed+" 次，也都扛过来了。")+'</div>'+
+      annRows([["爽约次数",a.missed+" 次"],["出勤率",a.attRate+"%"],["今年第一课",a.first],["今年最后一课",a.last]])}
+  ].concat([ {bg:ANN_GRADS[10], html:
+      '<div class="ann-kicker">'+a.year+' · 关键词</div>'+
+      '<div class="ann-kws">'+annualKeywords(a).map(function(k){ return '<span class="ann-kw">'+annEsc(k)+'</span>'; }).join("")+'</div>'+
+      '<div class="ann-sub" style="margin-top:18px">今年 '+a.total+' 节课，'+a.days+' 天，'+a.weeks+' 周。<br>明年，继续跳。</div>'+
+      '<div class="ann-btns"><button data-act="copy">复制分享文案</button>'+
+      '<button class="ghost" data-act="again">再看一遍</button></div>'} ]);
+}
+var annIdx=0, annSlides=[], annData=null, annYear="";
+function renderAnnualSlide(){
+  var body=$("#ann-body");
+  body.innerHTML="";
+  annSlides.forEach(function(s,i){
+    var d=el("div","ann-slide"+(i===annIdx?" on":""));
+    d.style.background=s.bg;
+    d.innerHTML=s.html;
+    body.appendChild(d);
+  });
+  var dots=$("#ann-dots"); dots.innerHTML="";
+  annSlides.forEach(function(s,i){
+    var dot=el("i", i===annIdx?"on":"");
+    dot.onclick=function(){ annIdx=i; renderAnnualSlide(); };
+    dots.appendChild(dot);
+  });
+  $("#ann-prev").disabled = annIdx===0;
+  $("#ann-next").textContent = annIdx===annSlides.length-1? "完成 ✓":"下一页 →";
+}
+function renderAnnual(){
+  var src=annualSource();
+  var sel=$("#ann-year");
+  var years=annualYears(src);
+  if(!years.length) years=[String(new Date().getFullYear())];
+  var keep=annYear;
+  sel.innerHTML="";
+  years.forEach(function(y){ sel.appendChild(new Option(y+" 年", y)); });
+  if(years.indexOf("2026")>=0) sel.value = keep&&years.indexOf(keep)>=0? keep:"2026";
+  else sel.value = keep&&years.indexOf(keep)>=0? keep:years[years.length-1];
+  annYear=sel.value;
+  annData=computeAnnual(annYear, src);
+  annSlides=buildAnnualSlides(annData, annYear);
+  annIdx=0;
+  renderAnnualSlide();
+  var dm=$("#ann-demo");
+  if(dm) dm.hidden=!window.DANREC_DEMO;
+}
+function openAnnual(){
+  renderAnnual();
+  $("#annual").classList.remove("hidden");
+  document.body.style.overflow="hidden";
+}
+function closeAnnual(){
+  $("#annual").classList.add("hidden");
+  document.body.style.overflow="";
+}
+$("#annual-open").onclick=openAnnual;
+$("#ann-close").onclick=closeAnnual;
+$("#ann-year").onchange=function(){ annYear=this.value; renderAnnual(); };
+$("#ann-prev").onclick=function(){ if(annIdx>0){ annIdx--; renderAnnualSlide(); } };
+$("#ann-next").onclick=function(){
+  if(annIdx<annSlides.length-1){ annIdx++; renderAnnualSlide(); }
+  else closeAnnual();
+};
+$("#ann-body").addEventListener("click",function(e){
+  var t=e.target;
+  if(t&&t.dataset&&t.dataset.act==="copy"){
+    var txt=annData? annualShareText(annData):"";
+    if(!txt) return;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast("已复制，去发朋友圈吧"); },
+        function(){ annCopyFallback(txt); });
+    } else annCopyFallback(txt);
+  }
+  if(t&&t.dataset&&t.dataset.act==="again"){ annIdx=0; renderAnnualSlide(); }
+});
+function annCopyFallback(txt){
+  var ta=document.createElement("textarea");
+  ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast("已复制，去发朋友圈吧"); }
+  catch(e){ toast("复制失败，长按手动复制"); }
+  document.body.removeChild(ta);
+}
+(function(){
+  var sx=0, sy=0;
+  var body=$("#ann-body");
+  body.addEventListener("touchstart",function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+  body.addEventListener("touchend",function(e){
+    var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){
+      if(dx<0&&annIdx<annSlides.length-1){ annIdx++; renderAnnualSlide(); }
+      else if(dx>0&&annIdx>0){ annIdx--; renderAnnualSlide(); }
+    }
+  },{passive:true});
+  document.addEventListener("keydown",function(e){
+    if($("#annual").classList.contains("hidden")) return;
+    if(e.key==="ArrowRight"&&annIdx<annSlides.length-1){ annIdx++; renderAnnualSlide(); }
+    if(e.key==="ArrowLeft"&&annIdx>0){ annIdx--; renderAnnualSlide(); }
+    if(e.key==="Escape") closeAnnual();
+  });
+})();
+/* ==ANNUAL-END== */
 buildStars(); resetForm(); renderAll(); initStore();
 $("#ver").textContent="danrec · 版本 "+APP_VERSION;
 if(sbOn()) setTimeout(syncNow,300);
