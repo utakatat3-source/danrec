@@ -181,7 +181,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   border:1px dashed rgba(255,209,102,.7);color:#ffd166;font-size:12px;text-align:center}
 .ann-body{flex:1;position:relative;overflow:hidden}
 .ann-slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;
-  padding:20px 26px 110px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  padding:20px 26px 24px;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .ann-slide.on{display:flex}
 .ann-kicker{font-size:12px;letter-spacing:.4em;opacity:.75;font-weight:650}
 .ann-big{font-size:62px;font-weight:800;line-height:1.15;margin:16px 0 8px;word-break:break-word}
@@ -203,14 +203,20 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ann-kws{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .ann-kw{padding:10px 18px;border-radius:99px;background:rgba(255,255,255,.18);
   border:1px solid rgba(255,255,255,.45);font-size:17px;font-weight:700}
+.ann-badges{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.ann-badge{border-radius:12px;padding:12px 14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25)}
+.ann-badge.got{background:rgba(255,209,102,.22);border-color:#ffd166}
+.ann-badge.locked{opacity:.55}
+.ann-badge .bn{font-size:15px;font-weight:700}
+.ann-badge .bc{font-size:12px;opacity:.8;margin-top:4px;line-height:1.5}
 .ann-btns{display:flex;flex-direction:column;gap:10px;margin-top:26px}
 .ann-btns button{padding:13px;border-radius:12px;background:#fff;color:#1c1917;font-weight:700;font-size:15px}
 .ann-btns button.ghost{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4)}
-.ann-dots{position:absolute;bottom:76px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:5;pointer-events:none}
+.ann-dots{position:static;display:flex;justify-content:center;gap:6px;padding:10px 0 2px;pointer-events:none}
 .ann-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4)}
 .ann-dots i.on{background:#fff;width:18px;border-radius:4px}
-.ann-nav{position:absolute;bottom:0;left:0;right:0;display:flex;gap:10px;z-index:6;
-  padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+.ann-nav{position:static;display:flex;gap:10px;
+  padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px))}
 .ann-nav button{flex:1;padding:12px;border-radius:12px;background:rgba(255,255,255,.16);
   color:#fff;font-weight:650;font-size:15px;border:1px solid rgba(255,255,255,.25)}
 .ann-nav button:disabled{opacity:.3}
@@ -486,7 +492,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 (function(){
 "use strict";
 /* 版本号：每次推新版时改这里，设置页底部会显示，方便确认新代码已加载 */
-var APP_VERSION="20261209-1";
+var APP_VERSION="20261209-3";
 var SEED={"S":[],"Y":[],"T":[],"R":[]};
 var MAXSTAR=4, LKEY="dance_log_v3";
 var DB=null, LOCAL=false, years={}, records=[], ready=false;
@@ -2166,7 +2172,12 @@ var ANN_GRADS=[
  "linear-gradient(165deg,#2b1a08 0%,#8a5a1d 55%,#e8a33d 100%)",
  "linear-gradient(165deg,#101010 0%,#3d3d3d 50%,#7e6b8f 100%)",
  "linear-gradient(165deg,#0d2b26 0%,#1f6f5c 55%,#57b98a 100%)",
- "linear-gradient(165deg,#2b0a3d 0%,#7b2d8e 55%,#ef7593 100%)"
+ "linear-gradient(165deg,#2b0a3d 0%,#7b2d8e 55%,#ef7593 100%)",
+ "linear-gradient(165deg,#1a0533 0%,#5b2a86 55%,#e75480 100%)",
+ "linear-gradient(165deg,#04263b 0%,#0f766e 55%,#5eead4 100%)",
+ "linear-gradient(165deg,#3d0c02 0%,#9a3412 55%,#fbbf24 100%)",
+ "linear-gradient(165deg,#111827 0%,#334155 50%,#94a3b8 100%)",
+ "linear-gradient(165deg,#2e1065 0%,#6d28d9 55%,#c084fc 100%)"
 ];
 var ANN_WD=["周一","周二","周三","周四","周五","周六","周日"];
 function annEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
@@ -2220,9 +2231,30 @@ function computeAnnual(y, src){
   src.records.forEach(function(r){ if(isAttended(r)&&(r.date||"").slice(0,4)<yy&&r.teacher) before[r.teacher]=1; });
   var thisYearT={}; rs.forEach(function(r){ if(r.teacher) thisYearT[r.teacher]=1; });
   var newT=Object.keys(thisYearT).filter(function(t){ return !before[t]; }).length;
+  var beforeS={};
+  src.records.forEach(function(r){ if(isAttended(r)&&(r.date||"").slice(0,4)<yy&&r.style) beforeS[r.style]=1; });
+  var thisYearS={}; rs.forEach(function(r){ if(r.style) thisYearS[r.style]=1; });
+  var newS=Object.keys(thisYearS).filter(function(t){ return !beforeS[t]; }).length;
   var newCards=src.cards.filter(function(c){ return c.start&&(c.start||"").slice(0,4)===yy; });
   var spent=newCards.reduce(function(a,c){ return a+(c.price||0); },0);
   var wkN=Object.keys(weeks).length;
+  var topStudios=annTopN(rs,function(r){ return studioGroupKey(r.studio); },function(r){ return studioDisplay(r.studio); });
+  var topStyles=annTopN(rs,function(r){ return r.style||"（未填）"; });
+  var topTeachers=annTopN(rs,function(r){ return r.teacher||"（未填）"; });
+  var tSet={}, sSet={}, stSet={}, styleCounts={};
+  rs.forEach(function(r){
+    if(r.teacher) tSet[r.teacher]=1;
+    if(r.style) sSet[r.style]=1;
+    stSet[studioGroupKey(r.studio)]=1;
+    var sk=r.style||"（未填）"; styleCounts[sk]=(styleCounts[sk]||0)+1;
+  });
+  var loveName=topTeachers[0].name;
+  var loveRs=rs.filter(function(r){ return (r.teacher||"（未填）")===loveName; });
+  var loveStyleTop=annTopN(loveRs,function(r){ return r.style||"（未填）"; },null,1);
+  var loveShare=Math.round(topTeachers[0].count/rs.length*100);
+  var onceStyles=Object.keys(styleCounts).filter(function(k){ return styleCounts[k]===1; }).sort().slice(0,3);
+  var prevY=String(parseInt(yy,10)-1);
+  var prevYearTotal=src.records.filter(function(r){ return isAttended(r)&&(r.date||"").slice(0,4)===prevY; }).length;
   return {
     year:yy, total:rs.length, missed:missed.length,
     attRate:(rs.length+missed.length)? Math.round(rs.length/(rs.length+missed.length)*100):100,
@@ -2230,10 +2262,19 @@ function computeAnnual(y, src){
     avgWeek:wkN? rs.length/wkN:0,
     first:rs[0].date, last:rs[rs.length-1].date,
     months:months, maxMonth:maxMonth, maxMonthIdx:maxMonthIdx,
-    studios:annTopN(rs,function(r){ return studioGroupKey(r.studio); },function(r){ return studioDisplay(r.studio); }),
-    styles:annTopN(rs,function(r){ return r.style||"（未填）"; }),
-    teachers:annTopN(rs,function(r){ return r.teacher||"（未填）"; }),
-    newTeachers:newT,
+    studios:topStudios,
+    styles:topStyles,
+    teachers:topTeachers,
+    newTeachers:newT, newStyles:newS,
+    teacherCount:Object.keys(tSet).length, styleCount:Object.keys(sSet).length, studioCount:Object.keys(stSet).length,
+    loveFirst:loveRs.length? loveRs[0].date:"", loveLast:loveRs.length? loveRs[loveRs.length-1].date:"",
+    loveTopStyle:loveStyleTop.length? loveStyleTop[0].name:"—",
+    loveTitle:loveShare>=50?"本命老师":loveShare>=30?"首席爱师":"心头好",
+    loveShare:loveShare,
+    teacherStyle:annTopN(rs,function(r){ return (r.teacher||"（未填）")+"|"+(r.style||"（未填）"); },function(r){ return (r.teacher||"（未填）")+" · "+(r.style||"（未填）"); },2),
+    studioStyle:annTopN(rs,function(r){ return studioGroupKey(r.studio)+"|"+(r.style||"（未填）"); },function(r){ return studioDisplay(r.studio)+" · "+(r.style||"（未填）"); },2),
+    onceStyles:onceStyles,
+    prevYear:prevY, prevYearTotal:prevYearTotal,
     avgLv:lvN? lvSum/lvN:0, lvRated:lvN, lv3:lv3, lvDist:lvDist,
     wdIdx:wdIdx, wdCount:wdMax, maxDay:maxDay, streak:streak,
     newCards:newCards.length, spent:spent,
@@ -2252,11 +2293,14 @@ function annualKeywords(a){
   if(!k.length) k.push("稳步前行");
   return k.slice(0,3);
 }
+var ANN_USER="Y";
 function annualShareText(a){
   var lines=[
-    "我的 "+a.year+" 舞蹈年度报告 💃",
+    ANN_USER+" 的 "+a.year+" 舞蹈年度报告 💃",
     "今年上了 "+a.total+" 节课，跨越 "+a.days+" 天、"+a.weeks+" 周，平均每周 "+a.avgWeek.toFixed(1)+" 节。",
     "最爱舞房："+a.studios[0].name+"（"+a.studios[0].count+" 节）；最爱舞种："+a.styles[0].name+"；最爱老师："+a.teachers[0].name+"。",
+    "爱师："+a.teachers[0].name+"（"+a.teachers[0].count+" 节，占 "+Math.round(a.teachers[0].count/a.total*100)+"%），"+a.loveTitle+"。",
+    "最佳拍档："+a.teacherStyle[0].name+"，一起上了 "+a.teacherStyle[0].count+" 节。",
     "平均难度 "+a.avgLv.toFixed(2)+"★，3 星以上 "+a.lv3+" 节；出勤率 "+a.attRate+"%。",
     "关键词："+annualKeywords(a).join(" · ")
   ];
@@ -2275,9 +2319,30 @@ function annTopRows(list, total){
       '<div class="ann-bar"><i style="width:'+Math.round(it.count/max*100)+'%"></i></div></div>';
   }).join("")+'</div>';
 }
+function annGrad(i){ return ANN_GRADS[i%ANN_GRADS.length]; }
+function annualBadges(a){
+  var topShare=a.styles.length? a.styles[0].count/a.total:0;
+  return [
+    {name:"百节达人", cond:"今年 ≥100 节", got:a.total>=100},
+    {name:"高产选手", cond:"今年 ≥50 节", got:a.total>=50},
+    {name:"零爽约", cond:"全年零爽约且 ≥10 节", got:a.missed===0&&a.total>=10},
+    {name:"自律王者", cond:"最长连续有课 ≥8 周", got:a.streak>=8},
+    {name:"单日爆发", cond:"单日 ≥3 节", got:a.maxDay>=3},
+    {name:"体验派", cond:"新试老师 ≥5 位", got:a.newTeachers>=5},
+    {name:"挑战者", cond:"平均难度 ≥3 且已评分 ≥5 节", got:a.avgLv>=3&&a.lvRated>=5},
+    {name:"专一型选手", cond:"Top 舞种占比 ≥40%", got:topShare>=0.4}
+  ];
+}
+function lvTitle(a){
+  if(!a.lvRated) return "快乐跳舞";
+  if(a.avgLv>=3.5) return "高难度玩家";
+  if(a.avgLv>=3) return "挑战者";
+  if(a.avgLv>=2.5) return "稳步爬坡";
+  return "快乐跳舞";
+}
 function buildAnnualSlides(a, y){
   if(!a) return [{bg:ANN_GRADS[0], html:
-    '<div class="ann-kicker">DANREC · '+annEsc(y)+' 年度报告</div>'+
+    '<div class="ann-kicker">'+ANN_USER+' · DANREC · '+annEsc(y)+' 年度报告</div>'+
     '<div class="ann-big sm">这一年<br>还没有记录</div>'+
     '<div class="ann-sub">换个年份看看，<br>或者先去记一节课，<br>明年这时候再回来翻。</div>'}];
   var pct=function(n){ return Math.round(n/a.total*100); };
@@ -2287,71 +2352,105 @@ function buildAnnualSlides(a, y){
       '<div class="ann-mbar'+(i===a.maxMonthIdx&&v>0?" top":"")+'" style="height:'+h+'%"></div>'+
       '<span class="ann-mlab">'+(i+1)+'月</span></div>';
   }).join("")+'</div>';
-  var lvBars=["未评","★1","★2","★3","★4"].map(function(n,i){
-    return '<div class="ann-row"><span>'+n+'</span><span class="v">'+a.lvDist[i]+' 节</span></div>';
+  var lvBars=["★1","★2","★3","★4"].map(function(n,i){
+    return '<div class="ann-row"><span>'+n+'</span><span class="v">'+a.lvDist[i+1]+' 节</span></div>';
   }).join("");
-  return [
-    {bg:ANN_GRADS[0], html:
-      '<div class="ann-kicker">DANREC · '+a.year+' 年度报告</div>'+
+  var badges=annualBadges(a);
+  var gotN=badges.filter(function(b){ return b.got; }).length;
+  var diff=a.total-a.prevYearTotal;
+  var chg=a.prevYearTotal? Math.round(diff/a.prevYearTotal*100):0;
+  var slides=[
+    {bg:annGrad(0), html:
+      '<div class="ann-kicker">'+ANN_USER+' 的 '+a.year+' 年度报告 · DANREC</div>'+
       '<div class="ann-big">'+a.total+' 节</div>'+
       '<div class="ann-sub">今年你跳了 '+a.total+' 节课<br>'+a.first+' — '+a.last+'<br>共 '+a.days+' 天 · '+a.weeks+' 周有课</div>'},
-    {bg:ANN_GRADS[1], html:
+    {bg:annGrad(1), html:
       '<div class="ann-kicker">总览</div>'+
       '<div class="ann-big">'+a.total+' 节</div>'+
       '<div class="ann-sub">平均每周 '+a.avgWeek.toFixed(1)+' 节，'+(a.avgWeek>=2?"节奏相当稳。":"细水长流，也挺好。")+'</div>'+
       annRows([["有课天数",a.days+" 天"],["有课周数",a.weeks+" 周"],["平均每周",a.avgWeek.toFixed(1)+" 节"]])},
-    {bg:ANN_GRADS[2], html:
+    {bg:annGrad(2), html:
       '<div class="ann-kicker">月度曲线</div>'+
       '<div class="ann-big sm">'+(a.maxMonthIdx+1)+' 月最拼</div>'+
       '<div class="ann-sub">'+(a.maxMonthIdx+1)+' 月上了 '+a.maxMonth+' 节，是今年的高峰。</div>'+monthsHtml},
-    {bg:ANN_GRADS[3], html:
+    {bg:annGrad(3), html:
       '<div class="ann-kicker">最爱舞房</div>'+
       '<div class="ann-big sm">'+annEsc(a.studios[0].name)+'</div>'+
       '<div class="ann-sub">在这里上了 '+a.studios[0].count+' 节，占全年的 '+pct(a.studios[0].count)+'%。'+
       (pct(a.studios[0].count)>=50?"一半以上的课都在这儿，算是半个家了。":"")+'</div>'+
       annTopRows(a.studios, a.total)},
-    {bg:ANN_GRADS[4], html:
+    {bg:annGrad(4), html:
       '<div class="ann-kicker">最爱舞种</div>'+
       '<div class="ann-big sm">'+annEsc(a.styles[0].name)+'</div>'+
       '<div class="ann-sub">今年上了 '+a.styles[0].count+' 节 '+annEsc(a.styles[0].name)+'，占 '+pct(a.styles[0].count)+'%。'+
       (pct(a.styles[0].count)>=40?"认准一个方向往下跳。":"")+'</div>'+
       annTopRows(a.styles, a.total)},
-    {bg:ANN_GRADS[5], html:
-      '<div class="ann-kicker">最爱老师</div>'+
+    {bg:annGrad(5), html:
+      '<div class="ann-kicker">爱师</div>'+
       '<div class="ann-big sm">'+annEsc(a.teachers[0].name)+'</div>'+
-      '<div class="ann-sub">跟TA上了 '+a.teachers[0].count+' 节，占 '+pct(a.teachers[0].count)+'%。'+
-      (a.teachers[0].count>=10?"老搭档了。":"")+'</div>'+
-      annRows([["最爱老师占比",pct(a.teachers[0].count)+"%"],["今年新试的老师",a.newTeachers+" 位"]])+
+      '<div class="ann-sub">你的'+a.loveTitle+'：跟TA上了 '+a.teachers[0].count+' 节，占全年的 '+pct(a.teachers[0].count)+'%。</div>'+
+      annRows([["跟TA上了",a.teachers[0].count+" 节 · "+pct(a.teachers[0].count)+"%"],["第一次跟TA上课",a.loveFirst],["最近一次跟TA上课",a.loveLast],["TA 最常带你的舞种",a.loveTopStyle]])+
       annTopRows(a.teachers, a.total)},
-    {bg:ANN_GRADS[6], html:
+    {bg:annGrad(6), html:
+      '<div class="ann-kicker">最佳拍档</div>'+
+      '<div class="ann-big sm">'+annEsc(a.teacherStyle[0].name)+'</div>'+
+      '<div class="ann-sub">'+annEsc(a.teacherStyle[0].name)+'，一起上了 '+a.teacherStyle[0].count+' 节，是你今年最默契的组合。</div>'+
+      '<div class="ann-sub"><small>老师 × 舞种</small></div>'+
+      annRows(a.teacherStyle.map(function(c){ return [c.name, c.count+" 节"]; }))+
+      '<div class="ann-sub"><small>舞房 × 舞种</small></div>'+
+      annRows(a.studioStyle.map(function(c){ return [c.name, c.count+" 节"]; }))},
+    {bg:annGrad(7), html:
+      '<div class="ann-kicker">勇敢尝试</div>'+
+      '<div class="ann-big sm">'+a.newTeachers+' 位新老师</div>'+
+      '<div class="ann-sub">今年见过 '+a.teacherCount+' 位老师、'+a.styleCount+' 种舞种、'+a.studioCount+' 家舞房。</div>'+
+      annRows([["新试的老师",a.newTeachers+" 位"],["新试的舞种",a.newStyles+" 种"],["今年上过老师",a.teacherCount+" 位"],["今年上过舞种",a.styleCount+" 种"],["今年上过舞房",a.studioCount+" 家"]])+
+      '<div class="ann-sub"><small>'+(a.onceStyles.length? "只跳过 1 次的舞种："+a.onceStyles.map(annEsc).join("、")+"。":"今年没有一次性尝试，每种都跳了不止一次。")+'</small></div>'},
+    {bg:annGrad(8), html:
       '<div class="ann-kicker">难度进阶</div>'+
       '<div class="ann-big">'+(a.lvRated? a.avgLv.toFixed(2)+"★":"—")+'</div>'+
-      '<div class="ann-sub">'+(a.lvRated? "今年平均难度 "+a.avgLv.toFixed(2)+"★，3 星以上上了 "+a.lv3+" 节。":"今年还没给难度打过星。")+'</div>'+
+      '<div class="ann-sub">'+(a.lvRated? "今年平均难度 "+a.avgLv.toFixed(2)+"★，3 星以上上了 "+a.lv3+" 节。称号："+lvTitle(a)+"。":"今年还没给难度打过星，先给你一个称号：快乐跳舞。")+'</div>'+
       '<div class="ann-rows">'+lvBars+'</div>'},
-    {bg:ANN_GRADS[7], html:
+    {bg:annGrad(9), html:
       '<div class="ann-kicker">时间习惯</div>'+
       '<div class="ann-big sm">'+ANN_WD[a.wdIdx]+'型选手</div>'+
       '<div class="ann-sub">'+ANN_WD[a.wdIdx]+'是你最常上课的日子。</div>'+
       annRows([["最常上课",ANN_WD[a.wdIdx]+" · "+a.wdCount+" 节"],["单日最多",a.maxDay+" 节"],["最长连续有课",a.streak+" 周"]])},
-    {bg:ANN_GRADS[8], html:
+    {bg:annGrad(10), html:
       '<div class="ann-kicker">花费</div>'+
       '<div class="ann-big">¥'+Math.round(a.spent).toLocaleString()+'</div>'+
       '<div class="ann-sub">今年新开了 '+a.newCards+' 张卡，平均每节 ¥'+(a.total? Math.round(a.avgCost):"—")+'。'+
       (a.newCards? "":"今年没新开卡。")+'</div>'+
       annRows([["今年新开卡",a.newCards+" 张"],["今年开卡投入","¥"+Math.round(a.spent).toLocaleString()],["平均每节",a.total? "¥"+Math.round(a.avgCost):"—"]])+
       '<div class="ann-sub"><small>按开卡金额算，详细按时间摊薄见统计页花费总览。</small></div>'},
-    {bg:ANN_GRADS[9], html:
+    {bg:annGrad(11), html:
       '<div class="ann-kicker">爽约与坚持</div>'+
       '<div class="ann-big">'+a.attRate+'%</div>'+
       '<div class="ann-sub">出勤率 '+a.attRate+'%，'+(a.missed===0?"全年零爽约，厉害。":"爽约了 "+a.missed+" 次，也都扛过来了。")+'</div>'+
       annRows([["爽约次数",a.missed+" 次"],["出勤率",a.attRate+"%"],["今年第一课",a.first],["今年最后一课",a.last]])}
-  ].concat([ {bg:ANN_GRADS[10], html:
-      '<div class="ann-kicker">'+a.year+' · 关键词</div>'+
-      '<div class="ann-kws">'+annualKeywords(a).map(function(k){ return '<span class="ann-kw">'+annEsc(k)+'</span>'; }).join("")+'</div>'+
-      '<div class="ann-sub" style="margin-top:18px">今年 '+a.total+' 节课，'+a.days+' 天，'+a.weeks+' 周。<br>明年，继续跳。</div>'+
-      '<div class="ann-btns"><button data-act="copy">复制分享文案</button>'+
-      '<button class="ghost" data-act="again">再看一遍</button></div>'} ]);
+  ];
+  if(a.prevYearTotal>0){
+    slides.push({bg:annGrad(12), html:
+      '<div class="ann-kicker">年度对比</div>'+
+      '<div class="ann-big">'+(diff>0? "+":"")+chg+'%</div>'+
+      '<div class="ann-sub">'+(diff>0? "今年比去年多上了 "+diff+" 节，涨了 "+chg+"%。":diff<0? "今年比去年少上了 "+(-diff)+" 节，跌了 "+(-chg)+"%。":"和去年一模一样，都是 "+a.total+" 节。")+'</div>'+
+      annRows([["今年",a.total+" 节"],["去年",a.prevYearTotal+" 节"],["变化",(diff>0? "+":"")+diff+" 节"]])});
+  }
+  slides.push({bg:annGrad(13), html:
+    '<div class="ann-kicker">成就墙</div>'+
+    '<div class="ann-big sm">'+gotN+' / '+badges.length+' 已点亮</div>'+
+    '<div class="ann-sub">亮着的是今年挣到的，灰着的明年继续冲。</div>'+
+    '<div class="ann-badges">'+badges.map(function(b){
+      return '<div class="ann-badge'+(b.got?" got":" locked")+'"><div class="bn">'+(b.got?"✓ ":"")+annEsc(b.name)+'</div><div class="bc">'+annEsc(b.cond)+(b.got?"":" · 未获得")+'</div></div>';
+    }).join("")+'</div>'});
+  slides.push({bg:annGrad(14), html:
+    '<div class="ann-kicker">'+ANN_USER+' · '+a.year+' · 关键词</div>'+
+    '<div class="ann-kws">'+annualKeywords(a).map(function(k){ return '<span class="ann-kw">'+annEsc(k)+'</span>'; }).join("")+'</div>'+
+    '<div class="ann-sub" style="margin-top:18px">今年 '+a.total+' 节课，'+a.days+' 天，'+a.weeks+' 周。<br>今年见过 '+a.teacherCount+' 位老师、'+a.styleCount+' 种舞种、'+a.studioCount+' 家舞房。<br>明年，继续跳。</div>'+
+    '<div class="ann-btns"><button data-act="copy">复制分享文案</button>'+
+    '<button class="ghost" data-act="again">再看一遍</button></div>'});
+  return slides;
 }
+
 var annIdx=0, annSlides=[], annData=null, annYear="";
 function renderAnnualSlide(){
   var body=$("#ann-body");
