@@ -238,7 +238,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     </div>
     <div class="row" style="gap:8px;margin-bottom:8px">
       <div class="sel"><select id="f-card"><option value="">全部用卡</option></select></div>
-      <div class="sel"><select id="f-ctype"><option value="">全部班型</option><option value="常规">常规班</option><option value="小班">小班</option></select></div>
+      <div class="sel"><select id="f-ctype"><option value="">全部班型</option><option value="常规">常规班</option><option value="小班">小班</option><option value="大师课">大师课</option></select></div>
       <div class="sel"><select id="f-dur"><option value="">全部时长</option><option value="1">1h</option><option value="1.5">1.5h</option><option value="2">2h</option></select></div>
     </div>
     <div class="row" style="gap:8px;margin-bottom:8px">
@@ -294,6 +294,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <div class="field"><label>班型</label><div class="seg" id="c-ctype">
         <button type="button" data-ct="常规" class="on">常规班</button>
         <button type="button" data-ct="小班">小班</button>
+        <button type="button" data-ct="大师课">大师课</button>
       </div></div>
       <div class="field"><label>时长</label><div class="seg" id="c-dur">
         <button type="button" data-d="1" class="on">1h</button>
@@ -506,7 +507,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 (function(){
 "use strict";
 /* 版本号：每次推新版时改这里，设置页底部会显示，方便确认新代码已加载 */
-var APP_VERSION="20261209-4";
+var APP_VERSION="20261209-5";
 var SEED={"S":[],"Y":[],"T":[],"R":[]};
 var MAXSTAR=4, LKEY="dance_log_v3";
 var DB=null, LOCAL=false, years={}, records=[], ready=false;
@@ -696,16 +697,53 @@ function migrateCtDur(){
 }
 function showMigNote(){
   var e=$("#mig-note"); if(!e) return;
+  var parts=[];
   var s=null;
   try{ s=JSON.parse(localStorage.getItem(MIG_CT_KEY)||"null"); }catch(e2){}
-  if(s) e.textContent="班型/时长已迁移：共 "+s.n+" 条（1.5h "+s.d15+" 条 · 2h "+s.d2+" 条 · 小班 "+s.xiao+" 条），备注里 "+s.cleaned+" 条已转成选项。";
+  if(s) parts.push("班型/时长已迁移：共 "+s.n+" 条（1.5h "+s.d15+" 条 · 2h "+s.d2+" 条 · 小班 "+s.xiao+" 条），备注里 "+s.cleaned+" 条已转成选项。");
+  var m=null;
+  try{ m=JSON.parse(localStorage.getItem(MIG_MS_KEY)||"null"); }catch(e3){}
+  if(m) parts.push("大师课已迁移：共 "+m.n+" 条。");
+  e.textContent=parts.join(" ");
+}
+/* ---- 大师课一次性迁移（20261209-5） ----
+   只改班型，不动时长；只跑一次；已经是大师课的记录不再动。
+   认定的旧记录（目前为止）：一次扣 4-6 天的；Body Soul 单独付费的；老师叫一开的。 */
+var MIG_MS_KEY="dance_mig_master_v1";
+function migrateMaster(){
+  var done=null;
+  try{ done=JSON.parse(localStorage.getItem(MIG_MS_KEY)||"null"); }catch(e){}
+  if(done) return done;
+  var n=0;
+  Object.keys(years).forEach(function(y){
+    (years[y]||[]).forEach(function(r){
+      if(r.ctype==="大师课") return;
+      var isDay=(r.unit||"次")==="天";
+      var q=qtyOf(r);
+      var tn=(r.teacher||"").trim();
+      var bs=((r.studio||"")+" "+(r.style||"")+" "+(r.teacher||"")+" "+(r.note||"")).toLowerCase().replace(/\s+/g,"");
+      var master=false;
+      if(isDay&&q>=4&&q<=6) master=true;
+      else if(tn==="一开") master=true;
+      else if(r.bill==="self"&&bs.indexOf("bodysoul")>=0) master=true;
+      if(!master) return;
+      r.ctype="大师课"; r.updated_at=Date.now(); n++;
+    });
+  });
+  var sum={n:n};
+  try{ localStorage.setItem(MIG_MS_KEY,JSON.stringify(sum)); }catch(e){}
+  if(n){
+    try{ cache(); }catch(e){}
+    setTimeout(function(){ toast("已把 "+n+" 条旧记录标成大师课"); },900);
+  }
+  return sum;
 }
 function initStore(){
   /* 1. 立刻渲染：本地缓存 → 没有就用内置数据 */
   var c=null;
   try{ c=localStorage.getItem(LKEY); }catch(e){}
   years = c? JSON.parse(c) : seedYears();
-  ready=true; flatten(); migrateCtDur(); cache(); renderAll();
+  ready=true; flatten(); migrateCtDur(); migrateMaster(); cache(); renderAll();
   /* 2. 后台连云端，成功就同步，失败完全不影响使用 */
   syncCloud();
 }
@@ -878,7 +916,7 @@ function filtered(){
     if(fdu&&(parseFloat(r.dur)||1)!==parseFloat(fdu)) return false;
     if(fy&&r.style!==fy) return false;
     if(ft&&r.teacher!==ft) return false;
-    if(kw){ var s=((r.missed?"爽约 ":"")+(r.teacher||"")+" "+(r.note||"")+" "+(r.style||"")+" "+(r.week||"")+((r.ctype==="小班")?" 小班":"")+(((parseFloat(r.dur)||1)!==1)?(" "+(parseFloat(r.dur)||1)+"h"):"")).toLowerCase(); if(s.indexOf(kw)<0) return false; }
+    if(kw){ var s=((r.missed?"爽约 ":"")+(r.teacher||"")+" "+(r.note||"")+" "+(r.style||"")+" "+(r.week||"")+((r.ctype==="小班")?" 小班":(r.ctype==="大师课")?" 大师课":"")+(((parseFloat(r.dur)||1)!==1)?(" "+(parseFloat(r.dur)||1)+"h"):"")).toLowerCase(); if(s.indexOf(kw)<0) return false; }
     return true;
   });
   return desc? rs.slice().reverse() : rs.slice();
@@ -906,6 +944,7 @@ function renderList(){
     if(!bc) t.appendChild(el("span","pill warnpill","未登记"));
     if(qtyOf(r)>1||r.missed) t.appendChild(el("span","pill",("扣"+qtyOf(r)+(r.unit||"次"))));
     if(r.ctype==="小班") t.appendChild(el("span","pill","小班"));
+    if(r.ctype==="大师课") t.appendChild(el("span","pill","大师课"));
     if((parseFloat(r.dur)||1)!==1) t.appendChild(el("span","pill",(parseFloat(r.dur)||1)+"h"));
     t.appendChild(document.createTextNode(r.teacher||"—"));
     mm.appendChild(t);
