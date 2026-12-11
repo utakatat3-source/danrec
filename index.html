@@ -370,7 +370,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div class="hd"><h2>花费总览</h2></div>
     <div class="kpis" id="cost-kpis" style="grid-template-columns:repeat(3,1fr)"></div>
     <div class="kpis" id="money-kpis" style="grid-template-columns:repeat(4,1fr)"></div>
-    <div class="note" style="margin-top:-4px">金额按单次参考价估算；期限卡 / 月限卡按时间摊薄（剩余天数 ÷ 总天数），没填参考价的次卡按卡费 / 总次数；扣天数的记录不按节算钱。点一张卡可直接编辑它。</div>
+    <div class="note" style="margin-top:-4px">金额按单次参考价估算；期限卡 / 月限卡按时间摊薄（剩余天数 ÷ 原总天数，扣掉的天也算已消耗），没填参考价的次卡按卡费 / 总次数；扣天数的记录不按节算钱。点一张卡可直接编辑它。</div>
     <div id="pass-body"></div>
   </div>
 </section>
@@ -508,7 +508,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 (function(){
 "use strict";
 /* 版本号：每次推新版时改这里，设置页底部会显示，方便确认新代码已加载 */
-var APP_VERSION="20261209-7";
+var APP_VERSION="20261209-8";
 var SEED={"S":[],"Y":[],"T":[],"R":[]};
 var MAXSTAR=4, LKEY="dance_log_v3";
 var DB=null, LOCAL=false, years={}, records=[], ready=false;
@@ -2009,7 +2009,9 @@ function cardUsage(c){
   };
 }
 /* 每张卡的钱：已付卡费；已上课 / 未上课（爽约）消费与剩余未消费的算法：
-   期限卡 / 月限卡 / 畅跳卡按时间摊薄：剩余 = 卡费 × 剩余天数 / 总天数，
+   期限卡 / 月限卡 / 畅跳卡按时间摊薄：剩余 = 卡费 × 剩余天数 / 原总天数，
+   分母是买卡时原定的总天数（开始 → 原到期日），不是扣天缩短后的总天数；
+   扣掉的天也是花掉的钱：剩余天数按扣天缩短后的到期日算，已消耗 = 扣掉的天 + 自然流逝的天；
    已消耗的钱按已上课 / 爽约的记录分摊（按次的按节数，扣天的按天数），没上过课时消耗的钱全算未上课；
    次卡按单次参考价算，没填参考价的按卡费 / 总次数；
    剩余未消费 = 已付 - 已上课 - 未上课，不小于 0。次卡上扣天数的记录不按节算钱。 */
@@ -2018,11 +2020,11 @@ function cardMoney(c){
   if((c.kind==="pass"||c.kind==="month"||c.kind==="free")&&c.start){
     var effEnd=cardEnd[c.id]||c.end;
     if(effEnd){
-      var total=Math.round((Date.parse(effEnd+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)+1;
+      var total=Math.round((Date.parse((c.end||effEnd)+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)+1;
       if(total>0){
-        var td=today(), elapsed=0;
-        if(td>c.start) elapsed=Math.min(total,Math.round((Date.parse(td+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5));
-        var left=(c.price||0)*(total-elapsed)/total;
+        var td=today(), remain=0;
+        if(td<=effEnd) remain=Math.round((Date.parse(effEnd+"T00:00:00Z")-Date.parse(td+"T00:00:00Z"))/864e5)+1;
+        var left=(c.price||0)*remain/total;
         var consumed=(c.price||0)-left, att=0, mis=0;
         /* 期限卡的天数就是钱：扣天的记录按天数计入分摊（上了的算已上课，爽约的算未上课） */
         var aq2=u.aq+(u.aqd||0), mq2=u.mq+(u.mqd||0);
@@ -2118,8 +2120,8 @@ function renderPass(){
       var m1=el("div","meter"),i1=el("i");
       i1.style.width=Math.min(100,Math.round(u.week/c.limit*100))+"%"; m1.appendChild(i1); w.appendChild(m1);
     }
-    /* 期限卡 / 月限卡 / 畅跳卡都显示到期日和时间进度：钱是按剩余天数 / 总天数算的，
-       天数对得上，钱才对得上 */
+    /* 期限卡 / 月限卡 / 畅跳卡都显示到期日和时间进度：钱是按剩余天数 / 原总天数算的，
+       已过 = 自然流逝 + 扣掉的天，天数对得上，钱才对得上 */
     if(c.kind==="month"||c.kind==="free"||c.kind==="pass"){
       var eff=cardEnd[c.id]||c.end||"";
       if(c.end){
@@ -2130,8 +2132,8 @@ function renderPass(){
           var dl=Math.round((Date.parse(eff+"T00:00:00Z")-Date.parse(td+"T00:00:00Z"))/864e5);
           line("剩余天数", (dl>0? dl:0)+" 天", dl<=30);
           if(c.start){
-            var tot=Math.round((Date.parse(eff+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)+1;
-            var el2=Math.max(0,Math.min(tot,Math.round((Date.parse(td+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)));
+            var tot=Math.round((Date.parse(c.end+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)+1;
+            var el2=Math.max(0,Math.min(tot,Math.round((Date.parse(td+"T00:00:00Z")-Date.parse(c.start+"T00:00:00Z"))/864e5)+(cardDays[c.id]||0)));
             line("时间进度","已过 "+el2+" 天 / 共 "+tot+" 天");
           }
         }
