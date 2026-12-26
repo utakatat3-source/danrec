@@ -164,123 +164,151 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   font-size:14px;color:var(--muted);border:1px solid var(--line);border-radius:10px}
 .hidden{display:none!important}
 
-/* ---- 年度报告（20261224 改版：高级感 + 互动） ---- */
-#annual-open{background:linear-gradient(135deg,#c94f70,#7e6b8f);font-size:16px;padding:14px;
-  box-shadow:0 4px 16px rgba(201,79,112,.35)}
-.annual{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;color:#fff;
-  overflow:hidden;background:#0b0b18;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif}
-.ann-progress{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 2px}
-.ann-progress i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.22);cursor:pointer;
-  transition:background .3s}
-.ann-progress i.on{background:#fff}
-.ann-head{display:flex;align-items:center;gap:10px;padding:8px 14px 6px}
-.ann-close{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.14);
-  border:1px solid rgba(255,255,255,.2);color:#fff;font-size:15px;line-height:1;backdrop-filter:blur(8px)}
-.ann-title{flex:1;font-size:14px;font-weight:650;letter-spacing:.35em;text-align:center;opacity:.92}
+/* ---- 年度报告（20261226 改版：彩色柱 + 粗黑大字） ---- */
+#annual-open{background:#111;color:#fff;font-size:15px;padding:14px;letter-spacing:.2em;font-weight:700}
+.annual{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;color:#111;
+  overflow:hidden;background:#f4f4f2;
+  font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif}
+.ann-progress{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 2px;position:relative;z-index:3}
+.ann-progress i{flex:1;height:3px;border-radius:2px;background:rgba(0,0,0,.14);cursor:pointer;transition:background .35s}
+.ann-progress i.on{background:#111}
+.ann-head{display:flex;align-items:center;gap:10px;padding:8px 16px 4px;position:relative;z-index:3}
+.ann-close{flex:0 0 auto;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.55);
+  border:none;color:#111;font-size:13px;line-height:1;font-weight:700}
+.ann-title{flex:1;font-size:13px;font-weight:700;letter-spacing:.4em;text-indent:.4em;text-align:center;
+  color:rgba(0,0,0,.55)}
 .ann-yearsel{flex:0 0 auto}
-.ann-yearsel select{height:34px;line-height:32px;font-size:14px;background:rgba(255,255,255,.14);
-  color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:0 8px;width:auto}
-.ann-yearsel select option{color:#1c1917}
-.ann-demo{margin:0 14px 4px;padding:6px 10px;border-radius:8px;background:rgba(255,209,102,.16);
-  border:1px dashed rgba(255,209,102,.7);color:#ffd166;font-size:12px;text-align:center}
+.ann-yearsel select{height:32px;line-height:30px;font-size:13px;background:rgba(255,255,255,.55);
+  color:#111;border:none;border-radius:99px;padding:0 8px;width:auto;font-weight:600}
+.ann-demo{margin:2px 16px 4px;padding:6px 10px;border:1px dashed rgba(0,0,0,.4);
+  color:rgba(0,0,0,.6);font-size:12px;text-align:center;position:relative;z-index:3}
 .ann-body{flex:1;position:relative;overflow:hidden}
 .ann-slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;
-  padding:18px 26px 22px;overflow-y:auto;-webkit-overflow-scrolling:touch;
-  opacity:0;pointer-events:none;transform:translateX(56px) scale(.985);
-  transition:opacity .45s ease,transform .55s cubic-bezier(.22,1,.36,1)}
-.ann-slide.before{transform:translateX(-56px) scale(.985)}
+  padding:18px 24px 22px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  opacity:0;pointer-events:none;transform:translateX(30px);
+  transition:opacity .5s ease,transform .6s cubic-bezier(.22,1,.36,1)}
+.ann-slide.before{transform:translateX(-30px)}
 .ann-slide.on{opacity:1;pointer-events:auto;transform:none}
-.ann-slide::before{content:"";position:absolute;top:-22%;right:-28%;width:78vw;height:78vw;max-width:460px;max-height:460px;
-  border-radius:50%;background:radial-gradient(circle,var(--acc,#ffd166) 0%,transparent 62%);opacity:.34;filter:blur(28px);pointer-events:none}
-.ann-slide::after{content:"";position:absolute;bottom:-26%;left:-30%;width:72vw;height:72vw;max-width:420px;max-height:420px;
-  border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.85) 0%,transparent 62%);opacity:.13;filter:blur(30px);pointer-events:none}
+.ann-slide.top{justify-content:flex-start;padding-top:26px}
 .ann-slide>*{position:relative;z-index:1}
-@keyframes annUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
-.ann-slide.on .ann-anim{animation:annUp .7s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0)*95ms)}
-.ann-ghost{position:absolute;top:4%;left:0;right:0;text-align:center;font-size:118px;font-weight:900;
-  letter-spacing:.02em;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.16);pointer-events:none;z-index:0}
-.ann-kicker{font-size:12px;letter-spacing:.45em;opacity:.85;font-weight:650;display:flex;align-items:center;gap:10px}
-.ann-kicker::before{content:"";width:24px;height:1px;background:var(--acc,#ffd166);flex:0 0 auto}
-.ann-big{font-size:70px;font-weight:850;line-height:1.12;margin:16px 0 10px;word-break:break-word;
-  background:linear-gradient(120deg,#fff 30%,var(--acc,#ffd166) 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
-  font-variant-numeric:tabular-nums;filter:drop-shadow(0 6px 22px rgba(0,0,0,.35))}
-.ann-big.sm{font-size:46px}
-.ann-big .unit{font-size:.42em;font-weight:700}
-.ann-sub{font-size:16px;line-height:1.8;opacity:.94}
-.ann-sub small{display:block;font-size:12.5px;opacity:.72;margin-top:10px;line-height:1.65}
-.ann-chip{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:8px 16px;border-radius:99px;
-  background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28);font-size:14px;font-weight:700;
-  backdrop-filter:blur(10px)}
-.ann-hint{margin-top:26px;font-size:12.5px;letter-spacing:.18em;opacity:.6;animation:annPulse 2.2s ease-in-out infinite}
-@keyframes annPulse{0%,100%{opacity:.38}50%{opacity:.78}}
-.ann-rows{margin-top:22px;display:flex;flex-direction:column;gap:10px}
-.ann-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
-  background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);border-radius:16px;
-  padding:13px 15px;font-size:15px;backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
-.ann-row>span:first-child{flex-shrink:0;white-space:nowrap;opacity:.88}
-.ann-row .v{font-weight:750;text-align:right;min-width:0;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
-.ann-bar{height:8px;background:rgba(255,255,255,.16);border-radius:5px;overflow:hidden;margin-top:8px}
-.ann-bar i{display:block;height:100%;border-radius:5px;
-  background:linear-gradient(90deg,var(--acc,#ffd166),#fff);
-  transform:scaleX(0);transform-origin:left;transition:transform 1.05s cubic-bezier(.22,1,.36,1) .3s}
+@keyframes annUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.ann-slide.on .ann-anim{animation:annUp .75s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--d,0)*100ms)}
+.ann-note{font-size:12.5px;color:rgba(0,0,0,.45);font-weight:500}
+.ann-headline{font-size:37px;font-weight:850;line-height:1.22;letter-spacing:.005em;margin:10px 0 6px;color:#0d0d0d}
+.ann-headline .yr{font-variant-numeric:tabular-nums}
+.ann-big{font-size:104px;font-weight:850;line-height:1.05;margin:14px 0 10px;word-break:break-word;
+  color:#0d0d0d;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.ann-big.sm{font-size:46px;line-height:1.25;letter-spacing:0}
+.ann-big .unit{font-size:.30em;font-weight:800;color:rgba(0,0,0,.55);margin-left:.16em;letter-spacing:.05em}
+.ann-sub{font-size:15.5px;font-weight:550;line-height:1.85;color:rgba(0,0,0,.72)}
+.ann-sub small{display:block;font-size:12.5px;color:rgba(0,0,0,.45);margin-top:10px;line-height:1.7;font-weight:500}
+.ann-chip{display:inline-flex;align-items:center;gap:6px;margin-top:20px;padding:9px 18px;border-radius:99px;
+  background:#111;color:#fff;font-size:14px;font-weight:700;letter-spacing:.06em}
+.ann-hint{margin-top:34px;font-size:12px;letter-spacing:.3em;color:rgba(0,0,0,.45);font-weight:600;
+  animation:annPulse 2.4s ease-in-out infinite}
+@keyframes annPulse{0%,100%{opacity:.45}50%{opacity:1}}
+.ann-rows{margin-top:24px;border-bottom:1.5px solid rgba(0,0,0,.75)}
+.ann-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+  border-top:1.5px solid rgba(0,0,0,.75);padding:13px 2px;font-size:15px}
+.ann-row>span:first-child{flex-shrink:0;white-space:nowrap;color:rgba(0,0,0,.58);font-weight:600}
+.ann-row .v{font-weight:800;text-align:right;min-width:0;overflow-wrap:break-word;
+  color:#0d0d0d;font-variant-numeric:tabular-nums}
+.ann-bar{height:5px;background:rgba(0,0,0,.14);border-radius:3px;margin:0 2px 13px;overflow:hidden}
+.ann-bar i{display:block;height:100%;background:#111;border-radius:3px;
+  transform:scaleX(0);transform-origin:left;transition:transform 1.05s cubic-bezier(.22,1,.36,1) .35s}
 .ann-slide.on .ann-bar i{transform:scaleX(1)}
-.ann-months{display:flex;align-items:flex-end;gap:4px;height:168px;margin-top:24px}
-.ann-mcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;
-  height:100%;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ann-mbar{width:100%;max-width:24px;border-radius:5px 5px 0 0;height:var(--h,2%);
-  background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.42));
-  transform:scaleY(0);transform-origin:bottom;transition:transform .8s cubic-bezier(.22,1,.36,1),background .25s;
-  transition-delay:calc(var(--d,0)*55ms),0s}
-.ann-slide.on .ann-mbar{transform:scaleY(1)}
-.ann-mbar.top{background:linear-gradient(180deg,var(--acc,#ffd166),rgba(255,209,102,.45))}
-.ann-mcol.sel .ann-mbar{background:linear-gradient(180deg,var(--acc,#ffd166),#fff)}
-.ann-mnum{font-size:10.5px;opacity:.92;font-variant-numeric:tabular-nums}
-.ann-mcol.sel .ann-mnum{font-weight:800;color:var(--acc,#ffd166)}
-.ann-mlab{font-size:10px;opacity:.72}
-.ann-mdetail{margin-top:14px;text-align:center;font-size:14px;opacity:.92;min-height:22px}
-.ann-mdetail b{color:var(--acc,#ffd166)}
+/* 排名彩色柱 */
+.ann-cols{flex:1;display:flex;margin:20px -24px -22px;min-height:300px}
+.ann-col{flex:1;display:flex;flex-direction:column;align-items:center;padding:18px 4px 20px;
+  min-width:0;overflow:hidden;transform:scaleY(0);transform-origin:bottom;
+  transition:transform .85s cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--d,0)*90ms)}
+.ann-slide.on .ann-col{transform:scaleY(1)}
+.ann-rank{font-size:21px;font-weight:850;color:#0d0d0d;font-variant-numeric:tabular-nums}
+.ann-colname{flex:1;display:flex;align-items:center;writing-mode:vertical-rl;
+  font-size:21px;font-weight:750;letter-spacing:.14em;color:#0d0d0d;max-height:100%;
+  overflow:hidden;white-space:nowrap;padding:14px 0}
+.ann-colnum{font-size:25px;font-weight:850;color:#0d0d0d;line-height:1.1;font-variant-numeric:tabular-nums}
+.ann-colnum span{display:block;font-size:12px;font-weight:650;color:rgba(0,0,0,.6);text-align:center;margin-top:2px}
+.ann-colpct{font-size:11px;font-weight:700;color:rgba(0,0,0,.5);margin-top:5px;font-variant-numeric:tabular-nums}
 .ann-reveal-wrap{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ann-reveal{filter:blur(16px);transition:filter .65s ease;user-select:none}
+.ann-reveal{filter:blur(13px);transition:filter .65s ease;user-select:none}
 .ann-reveal-wrap.revealed .ann-reveal{filter:none}
-.ann-reveal-hint{display:inline-block;margin-top:6px;padding:7px 15px;border-radius:99px;font-size:13px;font-weight:700;
-  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);animation:annPulse 1.8s ease-in-out infinite}
+.ann-reveal-hint{display:inline-block;margin-top:10px;padding:7px 16px;border-radius:99px;
+  font-size:12.5px;font-weight:700;color:#fff;background:#111;letter-spacing:.14em;
+  animation:annPulse 2s ease-in-out infinite}
 .ann-reveal-wrap.revealed .ann-reveal-hint{display:none}
-.ann-kws{display:flex;flex-wrap:wrap;gap:11px;margin-top:22px}
-.ann-kw{padding:11px 19px;border-radius:99px;background:rgba(255,255,255,.13);cursor:pointer;
-  border:1px solid rgba(255,255,255,.4);font-size:17px;font-weight:750;backdrop-filter:blur(10px);
-  -webkit-tap-highlight-color:transparent}
-.ann-kw.pop{animation:annPop .5s cubic-bezier(.22,1.6,.36,1)}
-@keyframes annPop{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-2deg)}100%{transform:scale(1)}}
-.ann-badges{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:20px}
+.ann-slide.revealed .ann-reveal{filter:none}
+.ann-slide.revealed .ann-reveal-hint{display:none}
+/* 月度柱 */
+.ann-months{display:flex;align-items:flex-end;gap:5px;height:172px;margin-top:26px;
+  border-bottom:2px solid rgba(0,0,0,.8)}
+.ann-mcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;
+  height:100%;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ann-mbar{width:100%;max-width:17px;height:var(--h,2%);border-radius:3px 3px 0 0;
+  background:rgba(0,0,0,.82);
+  transform:scaleY(0);transform-origin:bottom;
+  transition:transform .85s cubic-bezier(.22,1,.36,1),background .3s;transition-delay:calc(var(--d,0)*50ms),0s}
+.ann-slide.on .ann-mbar{transform:scaleY(1)}
+.ann-mbar.top{background:#e5322d}
+.ann-mcol.sel .ann-mbar{background:#e5322d}
+.ann-mnum{font-size:11px;font-weight:750;color:rgba(0,0,0,.72);font-variant-numeric:tabular-nums}
+.ann-mcol.sel .ann-mnum{color:#e5322d}
+.ann-mlab{font-size:10.5px;color:rgba(0,0,0,.5);font-weight:600;padding-bottom:8px}
+.ann-mdetail{margin-top:16px;font-size:14.5px;font-weight:600;color:rgba(0,0,0,.72);min-height:22px}
+.ann-mdetail b{color:#e5322d;font-weight:850}
+/* 关键词 / 成就 */
+.ann-kws{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.ann-kw{padding:11px 20px;border-radius:99px;cursor:pointer;background:#111;color:#fff;
+  font-size:16.5px;font-weight:750;letter-spacing:.05em;-webkit-tap-highlight-color:transparent}
+.ann-kw:nth-child(2){background:#e5322d}
+.ann-kw:nth-child(3){background:#fff;color:#111}
+.ann-kw:nth-child(4){background:#2f7fd0}
+.ann-kw.pop{animation:annPop .55s cubic-bezier(.22,1.6,.36,1)}
+@keyframes annPop{0%{transform:scale(1)}40%{transform:scale(1.14) rotate(-2deg)}100%{transform:scale(1)}}
+.ann-badges{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
 .ann-badge{height:88px;perspective:700px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ann-badge-in{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.22,1,.36,1);transform-style:preserve-3d}
+.ann-badge-in{position:relative;width:100%;height:100%;transition:transform .65s cubic-bezier(.22,1,.36,1);transform-style:preserve-3d}
 .ann-badge.flip .ann-badge-in{transform:rotateY(180deg)}
-.ann-badge-face{position:absolute;inset:0;border-radius:16px;padding:13px 14px;backface-visibility:hidden;
-  -webkit-backface-visibility:hidden;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.2);
-  backdrop-filter:blur(12px);display:flex;flex-direction:column;justify-content:center}
+.ann-badge-face{position:absolute;inset:0;border-radius:14px;padding:14px 15px;backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;background:rgba(255,255,255,.55);
+  display:flex;flex-direction:column;justify-content:center}
 .ann-badge-back{transform:rotateY(180deg)}
-.ann-badge.got .ann-badge-face{background:rgba(255,209,102,.20);border-color:rgba(255,209,102,.85);
-  box-shadow:0 0 22px rgba(255,209,102,.28)}
-.ann-badge.locked .ann-badge-face{opacity:.62}
-.ann-badge .bn{font-size:15.5px;font-weight:780}
-.ann-badge .bc{font-size:12px;opacity:.82;margin-top:5px;line-height:1.55}
-.ann-btns{display:flex;flex-direction:column;gap:10px;margin-top:24px}
-.ann-btns button{padding:14px;border-radius:14px;background:#fff;color:#1c1917;font-weight:750;font-size:15px;
-  box-shadow:0 10px 26px rgba(0,0,0,.28)}
-.ann-btns button.ghost{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.38);box-shadow:none}
-.ann-nav{position:static;display:flex;gap:10px;
-  padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px))}
-.ann-nav button{flex:1;padding:13px;border-radius:14px;background:rgba(255,255,255,.13);
-  color:#fff;font-weight:700;font-size:15px;border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(10px)}
-.ann-nav button.primary{background:linear-gradient(120deg,#c94f70,#7e6b8f);border:none;
-  box-shadow:0 8px 22px rgba(201,79,112,.4)}
-.ann-nav button:disabled{opacity:.28}
+.ann-badge.got .ann-badge-face{background:#111}
+.ann-badge.got .bn{color:#fff}
+.ann-badge.got .bc{color:rgba(255,255,255,.65)}
+.ann-badge.locked .ann-badge-face{opacity:.55}
+.ann-badge .bn{font-size:16px;font-weight:800;letter-spacing:.04em}
+.ann-badge .bc{font-size:11.5px;color:rgba(0,0,0,.55);margin-top:6px;line-height:1.55;font-weight:550}
+.ann-btns{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+.ann-btns button{padding:15px;border-radius:99px;background:#111;color:#fff;
+  font-weight:800;font-size:15px;letter-spacing:.18em;text-indent:.18em}
+.ann-btns button.ghost{background:rgba(255,255,255,.6);color:#111;font-weight:700}
+.ann-nav{position:relative;z-index:3;display:flex;gap:10px;
+  padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.ann-nav button{flex:1;padding:13px;border-radius:99px;background:rgba(255,255,255,.55);
+  color:#111;font-weight:750;font-size:14.5px;letter-spacing:.2em;text-indent:.2em;border:none}
+.ann-nav button.primary{background:#111;color:#fff;font-weight:800}
+.ann-nav button:disabled{opacity:.3}
+/* 深色页 */
+.ann-slide.dark{color:#fff}
+.ann-slide.dark .ann-headline,.ann-slide.dark .ann-big{color:#fff}
+.ann-slide.dark .ann-note{color:rgba(255,255,255,.45)}
+.ann-slide.dark .ann-sub{color:rgba(255,255,255,.72)}
+.ann-slide.dark .ann-sub small{color:rgba(255,255,255,.42)}
+.ann-slide.dark .ann-rows{border-bottom-color:rgba(255,255,255,.85)}
+.ann-slide.dark .ann-row{border-top-color:rgba(255,255,255,.85)}
+.ann-slide.dark .ann-row>span:first-child{color:rgba(255,255,255,.55)}
+.ann-slide.dark .ann-row .v{color:#fff}
+.ann-slide.dark .ann-big .unit{color:rgba(255,255,255,.5)}
+.ann-darkline{height:4px;border-radius:2px;margin-top:22px;
+  background:linear-gradient(90deg,#e5322d,#f5a623,#f8e71c,#7ed321,#2f7fd0,#9b59d0);
+  transform:scaleX(0);transform-origin:left;transition:transform 1.1s cubic-bezier(.22,1,.36,1) .3s}
+.ann-slide.on .ann-darkline{transform:scaleX(1)}
 .ann-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
 .ann-confetti i{position:absolute;top:-4vh;border-radius:2px;opacity:0;animation:annFall linear forwards}
-@keyframes annFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(112vh) rotate(680deg)}}
+@keyframes annFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:.9;transform:translateY(112vh) rotate(620deg)}}
 @media (prefers-reduced-motion:reduce){
-  .ann-slide,.ann-bar i,.ann-mbar,.ann-badge-in{transition:none}
+  .ann-slide,.ann-bar i,.ann-mbar,.ann-badge-in,.ann-col,.ann-darkline{transition:none}
   .ann-slide.on .ann-anim,.ann-hint,.ann-reveal-hint{animation:none}
 }
 </style>
@@ -571,7 +599,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 (function(){
 "use strict";
 /* 版本号：每次推新版时改这里，设置页底部会显示，方便确认新代码已加载 */
-var APP_VERSION="20261224-1";
+var APP_VERSION="20261226-3";
 var SEED={"S":[],"Y":[],"T":[],"R":[]};
 var MAXSTAR=4, LKEY="dance_log_v3";
 var DB=null, LOCAL=false, years={}, records=[], ready=false;
@@ -2389,22 +2417,22 @@ if(sbOn()){ $("#sb-url").value=SB.url; $("#sb-key").value=SB.key; }
 /* ==ANNUAL-START== */
 /* ---- 年度报告（20261209 新增）：只读 records / CARDS，不改现有逻辑 ---- */
 var ANN_GRADS=[
- "linear-gradient(165deg,#14142b 0%,#3b2a5e 45%,#c94f70 100%)",
- "linear-gradient(165deg,#0f2027 0%,#203a43 50%,#2c5364 100%)",
- "linear-gradient(165deg,#20002b 0%,#6b1d5e 55%,#c94f70 100%)",
- "linear-gradient(165deg,#10231b 0%,#1d5c46 55%,#3fa98a 100%)",
- "linear-gradient(165deg,#1b1040 0%,#4a2b8f 55%,#8e44ad 100%)",
- "linear-gradient(165deg,#3a0d0d 0%,#8f2b2b 55%,#e8845a 100%)",
- "linear-gradient(165deg,#0b1e3a 0%,#1d4e89 55%,#4a90d9 100%)",
- "linear-gradient(165deg,#2b1a08 0%,#8a5a1d 55%,#e8a33d 100%)",
- "linear-gradient(165deg,#101010 0%,#3d3d3d 50%,#7e6b8f 100%)",
- "linear-gradient(165deg,#0d2b26 0%,#1f6f5c 55%,#57b98a 100%)",
- "linear-gradient(165deg,#2b0a3d 0%,#7b2d8e 55%,#ef7593 100%)",
- "linear-gradient(165deg,#1a0533 0%,#5b2a86 55%,#e75480 100%)",
- "linear-gradient(165deg,#04263b 0%,#0f766e 55%,#5eead4 100%)",
- "linear-gradient(165deg,#3d0c02 0%,#9a3412 55%,#fbbf24 100%)",
- "linear-gradient(165deg,#111827 0%,#334155 50%,#94a3b8 100%)",
- "linear-gradient(165deg,#2e1065 0%,#6d28d9 55%,#c084fc 100%)"
+ "linear-gradient(180deg,#f2f9dc 0%,#cdeeb4 52%,#a8e2ec 100%)",
+ "linear-gradient(180deg,#fffde7 0%,#fff59d 58%,#ffe9a8 100%)",
+ "linear-gradient(180deg,#fff0f8 0%,#ffc7e8 58%,#ffd9ef 100%)",
+ "linear-gradient(180deg,#e8f4ff 0%,#aed6f7 58%,#d6ecff 100%)",
+ "linear-gradient(180deg,#fff3ec 0%,#ffcdb2 58%,#ffe4d3 100%)",
+ "linear-gradient(180deg,#f3eafd 0%,#d3bdf2 58%,#e2eefb 100%)",
+ "linear-gradient(180deg,#e6f7f2 0%,#a9e6d2 58%,#d2f2e6 100%)",
+ "linear-gradient(180deg,#fff8e1 0%,#ffe082 58%,#ffecb3 100%)",
+ "linear-gradient(180deg,#f2f9dc 0%,#cdeeb4 52%,#a8e2ec 100%)",
+ "linear-gradient(180deg,#fffde7 0%,#fff59d 58%,#ffe9a8 100%)",
+ "linear-gradient(180deg,#fff0f8 0%,#ffc7e8 58%,#ffd9ef 100%)",
+ "linear-gradient(180deg,#e8f4ff 0%,#aed6f7 58%,#d6ecff 100%)",
+ "linear-gradient(180deg,#fff3ec 0%,#ffcdb2 58%,#ffe4d3 100%)",
+ "linear-gradient(180deg,#f3eafd 0%,#d3bdf2 58%,#e2eefb 100%)",
+ "linear-gradient(180deg,#e6f7f2 0%,#a9e6d2 58%,#d2f2e6 100%)",
+ "linear-gradient(180deg,#fff8e1 0%,#ffe082 58%,#ffecb3 100%)"
 ];
 var ANN_WD=["周一","周二","周三","周四","周五","周六","周日"];
 function annEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
@@ -2608,16 +2636,38 @@ function annualPersona(a){
   if(a.avgLv>=3&&a.lvRated>=5) return {title:"挑战者", desc:"平均难度 "+a.avgLv.toFixed(2)+"★，专挑难的啃，越难越上头。"};
   return {title:"稳扎稳打型", desc:"不追量也不追难，按自己的节奏一节一节跳，跳得久才是真的会跳。"};
 }
-var ANN_ACC=["#ffd166","#5eead4","#ef7593","#57b98a","#c084fc","#e8845a","#4a90d9","#e8a33d",
- "#b8a9c9","#57b98a","#ef7593","#e75480","#5eead4","#fbbf24","#cbd5e1","#c084fc"];
-function annAcc(i){ return ANN_ACC[i%ANN_ACC.length]; }
+var ANN_COLS=[
+ "linear-gradient(180deg,#eef8cf 0%,#a8e063 48%,#2fc4d8 100%)",
+ "linear-gradient(180deg,#fffbd1 0%,#ffe93d 55%,#fff3a0 100%)",
+ "linear-gradient(180deg,#ffe6f5 0%,#ff8fd8 58%,#ffb9e8 100%)",
+ "linear-gradient(180deg,#d9efff 0%,#4aa8e8 58%,#a9dcf8 100%)",
+ "linear-gradient(180deg,#ffeee3 0%,#ffb08a 58%,#ffdcc9 100%)",
+ "linear-gradient(180deg,#e3f0ff 0%,#7fb8ec 55%,#cfe9fb 100%)",
+ "linear-gradient(180deg,#ffe9d6 0%,#ff9a5c 58%,#ffd2ae 100%)",
+ "linear-gradient(180deg,#efe2fb 0%,#b18fe0 58%,#dfeefb 100%)"
+];
 function annCnt(n, dec){
   return '<span data-count="'+n+'"'+(dec?' data-dec="'+dec+'"':'')+'>0</span>';
 }
+function annHead(note, title, d){
+  return '<div class="ann-note ann-anim" style="--d:'+(d||0)+'">'+note+'</div>'+
+    '<div class="ann-headline ann-anim" style="--d:'+((d||0)+1)+'">'+title+'</div>';
+}
+function annCols(list, total, revealFirst){
+  return '<div class="ann-cols ann-anim" style="--d:3"'+(revealFirst?' data-reveal="1"':"")+'>'+list.slice(0,5).map(function(it,i){
+    var pct=Math.round(it.count/total*100);
+    var name=annEsc(it.name);
+    if(revealFirst&&i===0) name='<span class="ann-reveal">'+name+'</span>';
+    return '<div class="ann-col" style="--d:'+i+';background:'+ANN_COLS[i%ANN_COLS.length]+'">'+
+      '<div class="ann-rank">#'+(i+1)+'</div>'+
+      '<div class="ann-colname">'+name+'</div>'+
+      '<div class="ann-colnum">'+it.count+'<span>节</span></div>'+
+      '<div class="ann-colpct">'+pct+'%</div></div>';
+  }).join("")+'</div>';
+}
 function buildAnnualSlides(a, y){
-  if(!a) return [{bg:ANN_GRADS[0], acc:annAcc(0), html:
-    '<div class="ann-kicker ann-anim" style="--d:0">'+ANN_USER+' · DANREC · '+annEsc(y)+' 年度报告</div>'+
-    '<div class="ann-big sm ann-anim" style="--d:1">这一年<br>还没有记录</div>'+
+  if(!a) return [{bg:ANN_GRADS[0], sec:"空", html:
+    annHead(ANN_USER+' · DANREC · '+annEsc(y)+' 年度报告','这一年<br>还没有记录')+
     '<div class="ann-sub ann-anim" style="--d:2">换个年份看看，<br>或者先去记一节课，<br>明年这时候再回来翻。</div>'}];
   var pct=function(n){ return Math.round(n/a.total*100); };
   var monthsHtml='<div class="ann-months ann-anim" style="--d:3">'+a.months.map(function(v,i){
@@ -2627,7 +2677,7 @@ function buildAnnualSlides(a, y){
       '<div class="ann-mbar'+(i===a.maxMonthIdx&&v>0?" top":"")+'" style="--h:'+h+'%;--d:'+i+'"></div>'+
       '<span class="ann-mlab">'+(i+1)+'月</span></div>';
   }).join("")+'</div>'+
-  '<div class="ann-mdetail ann-anim" style="--d:4" id="ann-mdetail"><b>'+(a.maxMonthIdx+1)+' 月</b> · '+a.maxMonth+' 节 · 占全年 '+pct(a.maxMonth)+'%'+(a.maxMonth>0?" · 今年最拼":"")+'<br><small style="opacity:.65">点任意月份看看</small></div>';
+  '<div class="ann-mdetail ann-anim" style="--d:4" id="ann-mdetail"><b>'+(a.maxMonthIdx+1)+' 月</b> · '+a.maxMonth+' 节 · 占全年 '+pct(a.maxMonth)+'%'+(a.maxMonth>0?" · 今年最拼":"")+'<br><small style="opacity:.6">点任意月份看看</small></div>';
   var lvBars=["★1","★2","★3","★4"].map(function(n,i){
     return '<div class="ann-row"><span>'+n+'</span><span class="v">'+a.lvDist[i+1]+' 节</span></div>';
   }).join("");
@@ -2636,114 +2686,108 @@ function buildAnnualSlides(a, y){
   var diff=a.total-a.prevYearTotal;
   var chg=a.prevYearTotal? Math.round(diff/a.prevYearTotal*100):0;
   var persona=annualPersona(a);
+  var Y=a.year;
   var slides=[
-    {bg:annGrad(0), acc:annAcc(0), cover:true, html:
-      '<div class="ann-ghost">'+a.year+'</div>'+
-      '<div class="ann-kicker ann-anim" style="--d:0">'+ANN_USER+' 的 '+a.year+' 年度报告 · DANREC</div>'+
-      '<div class="ann-big ann-anim" style="--d:1">'+annCnt(a.total)+'<span class="unit"> 节</span></div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">今年你跳了 '+a.total+' 节课，'+a.totalHours+' 小时<br>'+a.first+' — '+a.last+'<br>共 '+a.days+' 天 · '+a.weeks+' 周有课</div>'+
-      '<div class="ann-anim" style="--d:3"><span class="ann-chip">今年你是「'+annEsc(persona.title)+'」</span></div>'+
-      '<div class="ann-hint ann-anim" style="--d:4">左右滑动 · 或点屏幕两侧翻页</div>'},
-    {bg:annGrad(1), acc:annAcc(1), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">总览</div>'+
-      '<div class="ann-big ann-anim" style="--d:1">'+annCnt(a.total)+'<span class="unit"> 节</span></div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">平均每周 '+a.avgWeek.toFixed(1)+' 节，'+(a.avgWeek>=2?"这节奏，舞房前台都认识你了。":"细水长流，跳得久才是赢家。")+'</div>'+
-      '<div class="ann-anim" style="--d:3">'+annRows([["有课天数",a.days+" 天"],["有课周数",a.weeks+" 周"],["平均每周",a.avgWeek.toFixed(1)+" 节"],["今年总时长",a.totalHours+" 小时"]])+'</div>'},
-    {bg:annGrad(2), acc:annAcc(2), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">月度曲线</div>'+
-      '<div class="ann-big sm ann-anim" style="--d:1">'+(a.maxMonthIdx+1)+' 月最拼</div>'+
+    {bg:annGrad(0), sec:"封面", cover:true, html:
+      annHead('*'+ANN_USER+' 的舞蹈年度报告','你的<span class="yr">'+Y+'</span><br>舞蹈报告')+
+      '<div class="ann-big ann-anim" style="--d:2">'+annCnt(a.total)+'<span class="unit">节课</span></div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">这一年，你跳了 '+a.totalHours+' 小时<br>'+a.first+' — '+a.last+'<br>共 '+a.days+' 天 · '+a.weeks+' 周有课</div>'+
+      '<div class="ann-anim" style="--d:4"><span class="ann-chip">今年你是「'+annEsc(persona.title)+'」</span></div>'+
+      '<div class="ann-hint ann-anim" style="--d:5">左右滑动 · 或点屏幕两侧翻页</div>'},
+    {bg:annGrad(1), sec:"总览", html:
+      annHead('*数据来自你的上课记录','这一年<br>你一共跳了')+
+      '<div class="ann-big ann-anim" style="--d:2">'+annCnt(a.total)+'<span class="unit">节</span></div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">平均每周 '+a.avgWeek.toFixed(1)+' 节，'+(a.avgWeek>=2?"这节奏，舞房前台都认识你了。":"细水长流，跳得久才是赢家。")+'</div>'+
+      '<div class="ann-anim" style="--d:4">'+annRows([["有课天数",a.days+" 天"],["有课周数",a.weeks+" 周"],["平均每周",a.avgWeek.toFixed(1)+" 节"],["今年总时长",a.totalHours+" 小时"]])+'</div>'},
+    {bg:annGrad(2), sec:"月度曲线", html:
+      annHead('*点任意月份可以看详情','你的<span class="yr">'+Y+'</span>月度曲线')+
       '<div class="ann-sub ann-anim" style="--d:2">'+(a.maxMonthIdx+1)+' 月上了 '+a.maxMonth+' 节，是今年的高峰。'+(a.maxMonth>=a.total*0.2?"一个月顶了快两成，狠人。":"")+'</div>'+monthsHtml},
-    {bg:annGrad(3), acc:annAcc(3), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">年度之最</div>'+
-      '<div class="ann-big sm ann-anim" style="--d:1">最拼的那一周</div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">'+(a.bestWeek? a.bestWeek+"上了 "+a.bestWeekN+" 节，一周顶别人一个月。":"")+'</div>'+
+    {bg:annGrad(3), sec:"年度之最", html:
+      annHead('*今年的高光时刻','你的<span class="yr">'+Y+'</span>之最')+
+      '<div class="ann-sub ann-anim" style="--d:2">'+(a.bestWeek? "最拼的一周是 "+a.bestWeek+"上了 "+a.bestWeekN+" 节，一周顶别人一个月。":"")+'</div>'+
       '<div class="ann-anim" style="--d:3">'+annRows([["最拼的一周",(a.bestWeek||"—")+" · "+a.bestWeekN+" 节"],["单日最多",a.maxDayDate+" · "+a.maxDay+" 节"],["那天跳了什么",(a.maxDayStyles.length? a.maxDayStyles.join("、"):"—")+(a.maxDayTeachers.length? "（"+a.maxDayTeachers.join("、")+"）":"")],["开年第一课",a.firstRec? a.firstRec.date+" · "+(a.firstRec.style||"")+" · "+(a.firstRec.teacher||""):"—"],["收官最后一课",a.lastRec? a.lastRec.date+" · "+(a.lastRec.style||"")+" · "+(a.lastRec.teacher||""):"—"],["大师课",a.masterCount+" 节"]])+'</div>'},
-    {bg:annGrad(4), acc:annAcc(4), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">人格称号</div>'+
-      '<div class="ann-big sm ann-anim" style="--d:1">'+annEsc(persona.title)+'</div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">'+annEsc(persona.desc)+'</div>'+
-      '<div class="ann-anim" style="--d:3">'+annRows([["周末占比",Math.round((a.weekendShare||0)*100)+"%"],["今年舞种",a.styleCount+" 种"],["最长连续有课",a.streak+" 周"]])+'</div>'},
-    {bg:annGrad(3), acc:annAcc(3), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">最爱舞房</div>'+
-      '<div class="ann-big sm ann-anim" style="--d:1">'+annEsc(a.studios[0].name)+'</div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">在这里上了 '+a.studios[0].count+' 节，占全年的 '+pct(a.studios[0].count)+'%。'+
+    {bg:annGrad(4), sec:"人格称号", html:
+      annHead('*根据你的上课习惯生成','你的<span class="yr">'+Y+'</span>人格')+
+      '<div class="ann-big sm ann-anim" style="--d:2">'+annEsc(persona.title)+'</div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">'+annEsc(persona.desc)+'</div>'+
+      '<div class="ann-anim" style="--d:4">'+annRows([["周末占比",Math.round((a.weekendShare||0)*100)+"%"],["今年舞种",a.styleCount+" 种"],["最长连续有课",a.streak+" 周"]])+'</div>'},
+    {bg:"#ffffff", sec:"最爱舞房", cls:"top", html:
+      annHead('*上课节数多的会放在前面哦~','你的<span class="yr">'+Y+'</span>最爱舞房')+
+      '<div class="ann-sub ann-anim" style="--d:2">'+annEsc(a.studios[0].name)+'上了 '+a.studios[0].count+' 节，占全年的 '+pct(a.studios[0].count)+'%。'+
       (pct(a.studios[0].count)>=50?"一半以上的课都在这儿，算是半个家了。":"")+'</div>'+
-      '<div class="ann-anim" style="--d:3">'+annTopRows(a.studios, a.total)+'</div>'},
-    {bg:annGrad(4), acc:annAcc(4), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">最爱舞种</div>'+
-      '<div class="ann-big sm ann-anim" style="--d:1">'+annEsc(a.styles[0].name)+'</div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">今年上了 '+a.styles[0].count+' 节 '+annEsc(a.styles[0].name)+'，占 '+pct(a.styles[0].count)+'%。'+
+      annCols(a.studios, a.total, false)},
+    {bg:"#ffffff", sec:"最爱舞种", cls:"top", html:
+      annHead('*上课节数多的会放在前面哦~','你的<span class="yr">'+Y+'</span>最爱舞种')+
+      '<div class="ann-sub ann-anim" style="--d:2">'+annEsc(a.styles[0].name)+'上了 '+a.styles[0].count+' 节，占全年的 '+pct(a.styles[0].count)+'%。'+
       (pct(a.styles[0].count)>=40?"认准一个方向往下跳。":"")+'</div>'+
-      '<div class="ann-anim" style="--d:3">'+annTopRows(a.styles, a.total)+'</div>'},
-    {bg:annGrad(5), acc:annAcc(5), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">爱师</div>'+
-      '<div class="ann-reveal-wrap ann-anim" style="--d:1" data-reveal="1">'+
-      '<div class="ann-big sm ann-reveal">'+annEsc(a.teachers[0].name)+'</div>'+
-      '<span class="ann-reveal-hint">点一下，揭晓你的'+a.loveTitle+'</span></div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">跟TA上了 '+a.teachers[0].count+' 节，占全年的 '+pct(a.teachers[0].count)+'%。</div>'+
-      '<div class="ann-anim" style="--d:3">'+annRows([["跟TA上了",a.teachers[0].count+" 节 · "+pct(a.teachers[0].count)+"%"],["第一次跟TA上课",a.loveFirst],["最近一次跟TA上课",a.loveLast],["TA 最常带你的舞种",a.loveTopStyle]])+
-      annTopRows(a.teachers, a.total)+'</div>'},
-    {bg:annGrad(6), acc:annAcc(6), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">最佳拍档</div>'+
-      '<div class="ann-big sm ann-anim" style="--d:1">'+annEsc(a.teacherStyle[0].name)+'</div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">'+annEsc(a.teacherStyle[0].name)+'，一起上了 '+a.teacherStyle[0].count+' 节，是你今年最默契的组合。</div>'+
-      '<div class="ann-anim" style="--d:3"><div class="ann-sub"><small>老师 × 舞种</small></div>'+
+      annCols(a.styles, a.total, false)},
+    {bg:"#ffffff", sec:"爱师", cls:"top", html:
+      annHead('*点一下第一名，揭晓你的'+a.loveTitle,'你的<span class="yr">'+Y+'</span>最爱老师')+
+      '<div class="ann-reveal-wrap ann-anim" style="--d:2" data-reveal="1">'+
+      '<div class="ann-sub">跟TA上了 '+a.teachers[0].count+' 节 · 第一次 '+a.loveFirst+' · 最近一次 '+a.loveLast+'<br>TA 最常带你的舞种：'+annEsc(a.loveTopStyle)+'</div>'+
+      '<span class="ann-reveal-hint">点一下揭晓</span></div>'+
+      annCols(a.teachers, a.total, true)},
+    {bg:annGrad(5), sec:"最佳拍档", html:
+      annHead('*老师 × 舞种 · 舞房 × 舞种','你的<span class="yr">'+Y+'</span>最佳拍档')+
+      '<div class="ann-big sm ann-anim" style="--d:2">'+annEsc(a.teacherStyle[0].name)+'</div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">一起上了 '+a.teacherStyle[0].count+' 节，是你今年最默契的组合。</div>'+
+      '<div class="ann-anim" style="--d:4">'+
       annRows(a.teacherStyle.map(function(c){ return [c.name, c.count+" 节"]; }))+
       '<div class="ann-sub"><small>舞房 × 舞种</small></div>'+
       annRows(a.studioStyle.map(function(c){ return [c.name, c.count+" 节"]; }))+'</div>'},
-    {bg:annGrad(7), acc:annAcc(7), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">勇敢尝试</div>'+
-      '<div class="ann-big sm ann-anim" style="--d:1">'+annCnt(a.newTeachers)+'<span class="unit"> 位新老师</span></div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">今年见过 '+a.teacherCount+' 位老师、'+a.styleCount+' 种舞种、'+a.studioCount+' 家舞房。</div>'+
-      '<div class="ann-anim" style="--d:3">'+annRows([["新试的老师",a.newTeachers+" 位"],["新试的舞种",a.newStyles+" 种"],["今年上过老师",a.teacherCount+" 位"],["今年上过舞种",a.styleCount+" 种"],["今年上过舞房",a.studioCount+" 家"]])+
+    {bg:annGrad(6), sec:"勇敢尝试", html:
+      annHead('*走出舒适圈的证据','这一年<br>你很勇敢')+
+      '<div class="ann-big ann-anim" style="--d:2">'+annCnt(a.newTeachers)+'<span class="unit">位新老师</span></div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">今年见过 '+a.teacherCount+' 位老师、'+a.styleCount+' 种舞种、'+a.studioCount+' 家舞房。</div>'+
+      '<div class="ann-anim" style="--d:4">'+annRows([["新试的老师",a.newTeachers+" 位"],["新试的舞种",a.newStyles+" 种"],["今年上过老师",a.teacherCount+" 位"],["今年上过舞种",a.styleCount+" 种"],["今年上过舞房",a.studioCount+" 家"]])+
       '<div class="ann-sub"><small>'+(a.onceStyles.length? "只跳过 1 次的舞种："+a.onceStyles.map(annEsc).join("、")+"。":"今年没有一次性尝试，每种都跳了不止一次。")+'</small></div></div>'},
-    {bg:annGrad(8), acc:annAcc(8), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">难度进阶</div>'+
-      '<div class="ann-big ann-anim" style="--d:1">'+(a.lvRated? annCnt(a.avgLv.toFixed(2),2)+'<span class="unit">★</span>':"—")+'</div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">'+(a.lvRated? "今年平均难度 "+a.avgLv.toFixed(2)+"★，3 星以上上了 "+a.lv3+" 节。称号："+lvTitle(a)+"。":"今年还没给难度打过星，先给你一个称号：快乐跳舞。")+'</div>'+
-      '<div class="ann-rows ann-anim" style="--d:3">'+lvBars+'</div>'},
-    {bg:annGrad(9), acc:annAcc(9), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">时间习惯</div>'+
-      '<div class="ann-big sm ann-anim" style="--d:1">'+ANN_WD[a.wdIdx]+'型选手</div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">'+ANN_WD[a.wdIdx]+'是你最常上课的日子。</div>'+
-      '<div class="ann-anim" style="--d:3">'+annRows([["最常上课",ANN_WD[a.wdIdx]+" · "+a.wdCount+" 节"],["单日最多",a.maxDay+" 节"],["最长连续有课",a.streak+" 周"]])+'</div>'},
-    {bg:annGrad(10), acc:annAcc(10), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">花费</div>'+
-      '<div class="ann-big ann-anim" style="--d:1"><span class="unit">¥</span>'+annCnt(Math.round(a.spent))+'</div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">今年新开了 '+a.newCards+' 张卡，平均每节 ¥'+(a.total? Math.round(a.avgCost):"—")+'。'+
+    {bg:annGrad(7), sec:"难度进阶", html:
+      annHead('*按你打的星级统计','你的<span class="yr">'+Y+'</span>难度进阶')+
+      '<div class="ann-big ann-anim" style="--d:2">'+(a.lvRated? annCnt(a.avgLv.toFixed(2),2)+'<span class="unit">★ 平均难度</span>':"—")+'</div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">'+(a.lvRated? "3 星以上上了 "+a.lv3+" 节。称号："+lvTitle(a)+"。":"今年还没给难度打过星，先给你一个称号：快乐跳舞。")+'</div>'+
+      '<div class="ann-rows ann-anim" style="--d:4">'+lvBars+'</div>'},
+    {bg:annGrad(8), sec:"时间习惯", html:
+      annHead('*你最常出现的日子','你的<span class="yr">'+Y+'</span>时间习惯')+
+      '<div class="ann-big sm ann-anim" style="--d:2">'+ANN_WD[a.wdIdx]+'型选手</div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">'+ANN_WD[a.wdIdx]+'是你最常上课的日子。</div>'+
+      '<div class="ann-anim" style="--d:4">'+annRows([["最常上课",ANN_WD[a.wdIdx]+" · "+a.wdCount+" 节"],["单日最多",a.maxDay+" 节"],["最长连续有课",a.streak+" 周"]])+'</div>'},
+    {bg:"#0c0c10", sec:"花费", cls:"dark", html:
+      annHead('*按开卡金额统计','你的<span class="yr">'+Y+'</span>花费')+
+      '<div class="ann-big ann-anim" style="--d:2"><span class="unit" style="margin:0 .1em 0 0">¥</span>'+annCnt(Math.round(a.spent))+'</div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">今年新开了 '+a.newCards+' 张卡，平均每节 ¥'+(a.total? Math.round(a.avgCost):"—")+'。'+
       (a.newCards? "":"今年没新开卡。")+'</div>'+
-      '<div class="ann-anim" style="--d:3">'+annRows([["今年新开卡",a.newCards+" 张"],["今年开卡投入","¥"+Math.round(a.spent).toLocaleString()],["平均每节",a.total? "¥"+Math.round(a.avgCost):"—"]])+
+      '<div class="ann-darkline ann-anim" style="--d:4"></div>'+
+      '<div class="ann-anim" style="--d:5">'+annRows([["今年新开卡",a.newCards+" 张"],["今年开卡投入","¥"+Math.round(a.spent).toLocaleString()],["平均每节",a.total? "¥"+Math.round(a.avgCost):"—"]])+
       '<div class="ann-sub"><small>按开卡金额算，详细按时间摊薄见统计页花费总览。</small></div></div>'},
-    {bg:annGrad(11), acc:annAcc(11), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">爽约与坚持</div>'+
-      '<div class="ann-big ann-anim" style="--d:1">'+annCnt(a.attRate)+'<span class="unit">%</span></div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">出勤率 '+a.attRate+'%，'+(a.missed===0?"全年零爽约，厉害。":"爽约了 "+a.missed+" 次，也都扛过来了。")+'</div>'+
-      '<div class="ann-anim" style="--d:3">'+annRows([["爽约次数",a.missed+" 次"],["出勤率",a.attRate+"%"],["今年第一课",a.first],["今年最后一课",a.last]])+'</div>'}
+    {bg:annGrad(9), sec:"爽约与坚持", html:
+      annHead('*说到做到的程度','你的<span class="yr">'+Y+'</span>出勤率')+
+      '<div class="ann-big ann-anim" style="--d:2">'+annCnt(a.attRate)+'<span class="unit">%</span></div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">'+(a.missed===0?"全年零爽约，厉害。":"爽约了 "+a.missed+" 次，也都扛过来了。")+'</div>'+
+      '<div class="ann-anim" style="--d:4">'+annRows([["爽约次数",a.missed+" 次"],["出勤率",a.attRate+"%"],["今年第一课",a.first],["今年最后一课",a.last]])+'</div>'}
   ];
   if(a.prevYearTotal>0){
-    slides.push({bg:annGrad(12), acc:annAcc(12), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">年度对比</div>'+
-      '<div class="ann-big ann-anim" style="--d:1">'+(diff>0? "+":diff<0?"−":"")+annCnt(Math.abs(chg))+'<span class="unit">%</span></div>'+
-      '<div class="ann-sub ann-anim" style="--d:2">'+(diff>0? "今年比去年多上了 "+diff+" 节，涨了 "+chg+"%。":diff<0? "今年比去年少上了 "+(-diff)+" 节，跌了 "+(-chg)+"%。":"和去年一模一样，都是 "+a.total+" 节。")+'</div>'+
-      '<div class="ann-anim" style="--d:3">'+annRows([["今年",a.total+" 节"],["去年",a.prevYearTotal+" 节"],["变化",(diff>0? "+":"")+diff+" 节"]])+'</div>'});
+    slides.push({bg:annGrad(10), sec:"年度对比", html:
+      annHead('*和去年同一时期的你比','和去年<br>比一比')+
+      '<div class="ann-big ann-anim" style="--d:2">'+(diff>0? "+":diff<0?"−":"")+annCnt(Math.abs(chg))+'<span class="unit">%</span></div>'+
+      '<div class="ann-sub ann-anim" style="--d:3">'+(diff>0? "今年比去年多上了 "+diff+" 节，涨了 "+chg+"%。":diff<0? "今年比去年少上了 "+(-diff)+" 节，跌了 "+(-chg)+"%。":"和去年一模一样，都是 "+a.total+" 节。")+'</div>'+
+      '<div class="ann-anim" style="--d:4">'+annRows([["今年",a.total+" 节"],["去年",a.prevYearTotal+" 节"],["变化",(diff>0? "+":"")+diff+" 节"]])+'</div>'});
   }
   /* 新晋爱师：放在爱师页后面，只有有去年数据时才出 */
   if(a.prevYearTotal>0){
     var ai=0;
-    slides.forEach(function(s,i){ if(s.html.indexOf(">爱师<")>=0) ai=i; });
-    slides.splice(ai+1,0,{bg:annGrad(7), acc:annAcc(7), html:
-      '<div class="ann-kicker ann-anim" style="--d:0">新晋爱师</div>'+
+    slides.forEach(function(s,i){ if(s.sec==="爱师") ai=i; });
+    slides.splice(ai+1,0,{bg:annGrad(11), sec:"新晋爱师", html:
+      annHead('*今年上升最快的一位','你的<span class="yr">'+Y+'</span>新晋爱师')+
       (a.rising?
-        '<div class="ann-big sm ann-anim" style="--d:1">'+annEsc(a.rising.name)+'</div>'+
-        '<div class="ann-sub ann-anim" style="--d:2">'+(a.rising.prev===0? "今年第一次上TA的课，一上来就上了 "+a.rising.cur+" 节，势头很猛。":"去年 "+a.rising.prev+" 节，今年 "+a.rising.cur+" 节，多上了 "+a.rising.diff+" 节，是今年上升最快的一位。")+'</div>'+
-        '<div class="ann-anim" style="--d:3">'+annRows([["去年",a.rising.prev+" 节"],["今年",a.rising.cur+" 节"],["多上了","+"+a.rising.diff+" 节"]])+'</div>'
-      : '<div class="ann-big sm ann-anim" style="--d:1">今年没有新晋</div>'+
-        '<div class="ann-sub ann-anim" style="--d:2">没有哪位老师比去年上的更多，明年再冲。</div>')});
+        '<div class="ann-big sm ann-anim" style="--d:2">'+annEsc(a.rising.name)+'</div>'+
+        '<div class="ann-sub ann-anim" style="--d:3">'+(a.rising.prev===0? "今年第一次上TA的课，一上来就上了 "+a.rising.cur+" 节，势头很猛。":"去年 "+a.rising.prev+" 节，今年 "+a.rising.cur+" 节，多上了 "+a.rising.diff+" 节。")+'</div>'+
+        '<div class="ann-anim" style="--d:4">'+annRows([["去年",a.rising.prev+" 节"],["今年",a.rising.cur+" 节"],["多上了","+"+a.rising.diff+" 节"]])+'</div>'
+      : '<div class="ann-big sm ann-anim" style="--d:2">今年没有新晋</div>'+
+        '<div class="ann-sub ann-anim" style="--d:3">没有哪位老师比去年上的更多，明年再冲。</div>')});
   }
-  slides.push({bg:annGrad(13), acc:annAcc(13), html:
-    '<div class="ann-kicker ann-anim" style="--d:0">成就墙</div>'+
-    '<div class="ann-big sm ann-anim" style="--d:1">'+annCnt(gotN)+' / '+badges.length+' 已点亮</div>'+
-    '<div class="ann-sub ann-anim" style="--d:2">亮着的是今年挣到的，灰着的明年继续冲。点一张卡翻面看条件。</div>'+
+  slides.push({bg:annGrad(12), sec:"成就墙", html:
+    annHead('*点一张卡翻面看条件','你的<span class="yr">'+Y+'</span>成就墙')+
+    '<div class="ann-sub ann-anim" style="--d:2">已点亮 <b>'+gotN+' / '+badges.length+'</b>，黑的是今年挣到的，灰着的明年继续冲。</div>'+
     '<div class="ann-badges ann-anim" style="--d:3">'+badges.map(function(b){
       return '<div class="ann-badge'+(b.got?" got":" locked")+'" data-badge="1"><div class="ann-badge-in">'+
         '<div class="ann-badge-face"><div class="bn">'+(b.got?"✓ ":"")+annEsc(b.name)+'</div>'+
@@ -2752,17 +2796,15 @@ function buildAnnualSlides(a, y){
         '<div class="bc">'+annEsc(b.cond)+'</div></div>'+
         '</div></div>';
     }).join("")+'</div>'});
-  slides.push({bg:annGrad(14), acc:annAcc(14), final:true, html:
-    '<div class="ann-ghost">'+a.year+'</div>'+
-    '<div class="ann-kicker ann-anim" style="--d:0">'+ANN_USER+' · '+a.year+' · 关键词</div>'+
-    '<div class="ann-kws ann-anim" style="--d:1">'+annualKeywords(a).map(function(k){ return '<span class="ann-kw" data-kw="1">'+annEsc(k)+'</span>'; }).join("")+'</div>'+
-    '<div class="ann-sub ann-anim" style="--d:2;margin-top:18px">今年 '+a.total+' 节课，'+a.totalHours+' 小时，'+a.days+' 天，'+a.weeks+' 周。<br>今年你是「'+annEsc(persona.title)+'」，最拼的一周 '+annEsc(a.bestWeek||"")+'上了 '+a.bestWeekN+' 节。<br>今年见过 '+a.teacherCount+' 位老师、'+a.styleCount+' 种舞种、'+a.studioCount+' 家舞房。<br>明年，继续跳。</div>'+
-    '<div class="ann-btns ann-anim" style="--d:3"><button data-act="poster">生成分享海报</button>'+
+  slides.push({bg:annGrad(13), sec:"关键词", final:true, html:
+    annHead('*'+ANN_USER+' · '+Y+' · 点一点关键词','你的<span class="yr">'+Y+'</span>关键词')+
+    '<div class="ann-kws ann-anim" style="--d:2">'+annualKeywords(a).map(function(k){ return '<span class="ann-kw" data-kw="1">'+annEsc(k)+'</span>'; }).join("")+'</div>'+
+    '<div class="ann-sub ann-anim" style="--d:3;margin-top:20px">今年 '+a.total+' 节课，'+a.totalHours+' 小时，'+a.days+' 天，'+a.weeks+' 周。<br>今年你是「'+annEsc(persona.title)+'」，最拼的一周 '+annEsc(a.bestWeek||"")+'上了 '+a.bestWeekN+' 节。<br>今年见过 '+a.teacherCount+' 位老师、'+a.styleCount+' 种舞种、'+a.studioCount+' 家舞房。<br>明年，继续跳。</div>'+
+    '<div class="ann-btns ann-anim" style="--d:4"><button data-act="poster">生成分享海报</button>'+
     '<button class="ghost" data-act="copy">复制分享文案</button>'+
     '<button class="ghost" data-act="again">再看一遍</button></div>'});
   return slides;
 }
-
 var annIdx=0, annSlides=[], annData=null, annYear="", annBuilt=false;
 function annRunCounters(slideEl){
   var els=slideEl.querySelectorAll("[data-count]");
@@ -2787,7 +2829,7 @@ function annRunCounters(slideEl){
 function annConfetti(n){
   var box=$("#ann-confetti");
   if(!box) return;
-  var colors=["#ffd166","#ef7593","#5eead4","#c084fc","#ffffff","#e8845a"];
+  var colors=["#a8e063","#ffe93d","#ff8fd8","#4aa8e8","#ffb08a","#111111"];
   for(var i=0;i<n;i++){
     var s=document.createElement("i");
     var sz=5+Math.random()*7;
@@ -2804,7 +2846,8 @@ function annBuildDom(){
   var body=$("#ann-body");
   body.innerHTML="";
   annSlides.forEach(function(s,i){
-    var d=el("div","ann-slide");
+    var d=el("div","ann-slide"+(s.cls?" "+s.cls:""));
+    if(s.sec) d.setAttribute("data-sec",s.sec);
     d.style.background=s.bg;
     if(s.acc) d.style.setProperty("--acc",s.acc);
     d.innerHTML=s.html;
@@ -2880,21 +2923,21 @@ function annPoster(){
     var x=c.getContext("2d");
     if(!x) throw new Error("no canvas");
     var g=x.createLinearGradient(0,0,540,1200);
-    g.addColorStop(0,"#14142b"); g.addColorStop(0.5,"#3b2a5e"); g.addColorStop(1,"#c94f70");
+    g.addColorStop(0,"#eef8cf"); g.addColorStop(0.52,"#a8e063"); g.addColorStop(1,"#2fc4d8");
     x.fillStyle=g; x.fillRect(0,0,900,1200);
     var rg=x.createRadialGradient(760,120,40,760,120,420);
-    rg.addColorStop(0,"rgba(255,209,102,.55)"); rg.addColorStop(1,"rgba(255,209,102,0)");
+    rg.addColorStop(0,"rgba(255,255,255,.35)"); rg.addColorStop(1,"rgba(255,255,255,0)");
     x.fillStyle=rg; x.fillRect(0,0,900,1200);
-    x.fillStyle="rgba(255,255,255,.92)";
+    x.fillStyle="rgba(0,0,0,.55)";
     x.font="600 30px sans-serif";
     x.fillText(ANN_USER+" · "+a.year+" 舞蹈年度报告",70,120);
-    x.fillStyle="#ffffff";
-    x.font="850 190px sans-serif";
+    x.fillStyle="#0d0d0d";
+    x.font="850 220px sans-serif";
     x.fillText(String(a.total),64,330);
     x.font="700 52px sans-serif";
     x.fillText("节课 · "+a.totalHours+" 小时",70,420);
-    x.font="400 36px sans-serif";
-    x.fillStyle="rgba(255,255,255,.92)";
+    x.font="400 37px sans-serif";
+    x.fillStyle="rgba(0,0,0,.8)";
     var persona=annualPersona(a);
     var lines=[
       "今年你是「"+persona.title+"」",
@@ -2906,9 +2949,9 @@ function annPoster(){
     ];
     lines.forEach(function(t,i){ x.fillText(t,70,560+i*72); });
     x.font="600 30px sans-serif";
-    x.fillStyle="rgba(255,255,255,.75)";
+    x.fillStyle="rgba(0,0,0,.55)";
     x.fillText("明年，继续跳。 · DANREC",70,1090);
-    var url=c.toDataURL("image/png");
+        var url=c.toDataURL("image/png");
     var link=document.createElement("a");
     link.href=url; link.download="danrec-"+a.year+".png";
     document.body.appendChild(link); link.click();
@@ -2937,6 +2980,8 @@ $("#ann-body").addEventListener("click",function(e){
   if(reveal){
     if(!reveal.classList.contains("revealed")){
       reveal.classList.add("revealed");
+      var sl=reveal.closest? reveal.closest(".ann-slide"):null;
+      if(sl) sl.classList.add("revealed");
       annConfetti(34);
     }
     return;
