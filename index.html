@@ -599,7 +599,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 (function(){
 "use strict";
 /* 版本号：每次推新版时改这里，设置页底部会显示，方便确认新代码已加载 */
-var APP_VERSION="20261226-3";
+var APP_VERSION="20261226-4";
 var SEED={"S":[],"Y":[],"T":[],"R":[]};
 var MAXSTAR=4, LKEY="dance_log_v3";
 var DB=null, LOCAL=false, years={}, records=[], ready=false;
@@ -2721,12 +2721,13 @@ function buildAnnualSlides(a, y){
       '<div class="ann-sub ann-anim" style="--d:2">'+annEsc(a.styles[0].name)+'上了 '+a.styles[0].count+' 节，占全年的 '+pct(a.styles[0].count)+'%。'+
       (pct(a.styles[0].count)>=40?"认准一个方向往下跳。":"")+'</div>'+
       annCols(a.styles, a.total, false)},
-    {bg:"#ffffff", sec:"爱师", cls:"top", html:
-      annHead('*点一下第一名，揭晓你的'+a.loveTitle,'你的<span class="yr">'+Y+'</span>最爱老师')+
+    {bg:annGrad(2), sec:"爱师", html:
+      annHead('*点一下名字，揭晓你的'+a.loveTitle,'你的<span class="yr">'+Y+'</span>最爱老师')+
       '<div class="ann-reveal-wrap ann-anim" style="--d:2" data-reveal="1">'+
-      '<div class="ann-sub">跟TA上了 '+a.teachers[0].count+' 节 · 第一次 '+a.loveFirst+' · 最近一次 '+a.loveLast+'<br>TA 最常带你的舞种：'+annEsc(a.loveTopStyle)+'</div>'+
+      '<div class="ann-big sm ann-reveal" style="font-size:58px">'+annEsc(a.teachers[0].name)+'</div>'+
       '<span class="ann-reveal-hint">点一下揭晓</span></div>'+
-      annCols(a.teachers, a.total, true)},
+      '<div class="ann-big ann-anim" style="--d:3">'+annCnt(a.teachers[0].count)+'<span class="unit">节 · 占全年 '+pct(a.teachers[0].count)+'%</span></div>'+
+      '<div class="ann-anim" style="--d:4">'+annRows([["第一次跟TA上课",a.loveFirst],["最近一次跟TA上课",a.loveLast],["TA 最常带你的舞种",a.loveTopStyle]])+'</div>'},
     {bg:annGrad(5), sec:"最佳拍档", html:
       annHead('*老师 × 舞种 · 舞房 × 舞种','你的<span class="yr">'+Y+'</span>最佳拍档')+
       '<div class="ann-big sm ann-anim" style="--d:2">'+annEsc(a.teacherStyle[0].name)+'</div>'+
